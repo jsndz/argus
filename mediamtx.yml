@@ -15,6 +15,9 @@ rtmp: false
 hls: true
 hlsAddress: :8888
 hlsAlwaysRemux: true
+hlsSegmentCount: 90
+hlsSegmentDuration: 2s
+hlsPartDuration: 500ms
 webrtc: false
 paths:
   live: {}

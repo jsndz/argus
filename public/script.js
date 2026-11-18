@@ -225,8 +225,9 @@ function updateMediaLibraryUI(mediaList) {
           <div class="retro-item-sub">${sizeMb} MB &bull; Stored: ${timeStr}</div>
         </div>
         <div style="display: flex; gap: 6px; flex-shrink: 0;">
-          <button class="btn btn-success btn-sm quick-stream-btn" data-id="${f.id}" data-name="${encodeURIComponent(f.originalName)}" title="Stream immediately with auto channel ID">&#9658; Stream</button>
-          <button class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" title="Delete video from vault">&#10005; Delete</button>
+          <a href="/watch?vod=${f.id}" target="_blank" class="btn btn-secondary btn-sm" title="Watch on demand with scrubber and controls">&#9654; Watch</a>
+          <button class="btn btn-primary btn-sm quick-stream-btn" data-id="${f.id}" data-name="${encodeURIComponent(f.originalName)}" title="Broadcast live to LAN">&#128225; Broadcast</button>
+          <button class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" title="Delete video from vault">&#10005;</button>
         </div>
       `;
       listContainer.appendChild(row);

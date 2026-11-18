@@ -226,6 +226,69 @@ app.get('/api/media', (req, res) => {
   res.json({ media: mediaLibrary.getAll() });
 });
 
+// On-Demand (VOD) Video Streaming API with HTTP 206 Partial Content / Range Requests
+app.get('/api/media/:id/stream', (req, res) => {
+  const { id } = req.params;
+  const item = mediaLibrary.getById(id);
+  if (!item) {
+    return res.status(404).json({ error: 'Media file not found' });
+  }
+
+  const filePath = item.path || path.join(UPLOADS_DIR, item.filename);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'Video file not found on disk' });
+  }
+
+  const stat = fs.statSync(filePath);
+  const fileSize = stat.size;
+  const range = req.headers.range;
+  const mimeType = item.mimeType || 'video/mp4';
+
+  if (range) {
+    const parts = range.replace(/bytes=/, '').split('-');
+    const start = parseInt(parts[0], 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+
+    if (start >= fileSize || end >= fileSize) {
+      res.setHeader('Content-Range', `bytes */${fileSize}`);
+      return res.status(416).send('Requested range not satisfiable');
+    }
+
+    const chunksize = end - start + 1;
+    const fileStream = fs.createReadStream(filePath, { start, end });
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': chunksize,
+      'Content-Type': mimeType,
+      'Access-Control-Allow-Origin': '*'
+    });
+    fileStream.pipe(res);
+  } else {
+    res.writeHead(200, {
+      'Content-Length': fileSize,
+      'Content-Type': mimeType,
+      'Accept-Ranges': 'bytes',
+      'Access-Control-Allow-Origin': '*'
+    });
+    fs.createReadStream(filePath).pipe(res);
+  }
+});
+
+// Direct Video Download API
+app.get('/api/media/:id/download', (req, res) => {
+  const { id } = req.params;
+  const item = mediaLibrary.getById(id);
+  if (!item) {
+    return res.status(404).json({ error: 'Media file not found' });
+  }
+  const filePath = item.path || path.join(UPLOADS_DIR, item.filename);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'File not found on disk' });
+  }
+  res.download(filePath, item.originalName || item.filename);
+});
+
 app.delete('/api/media/:id', (req, res) => {
   const { id } = req.params;
   const item = mediaLibrary.getById(id);
