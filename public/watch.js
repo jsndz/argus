@@ -125,7 +125,7 @@ function showToast(msg, type = 'info', duration = 3000, action = null) {
   if (!container) return;
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  
+
   const textSpan = document.createElement('span');
   textSpan.innerText = msg;
   toast.appendChild(textSpan);
@@ -249,7 +249,7 @@ function updateProgress() {
       const offset = Math.max(0, win.end - current);
       const isAtLive = offset <= 4;
       const playedRatio = Math.max(0, Math.min(1, (current - win.start) / win.duration));
-      
+
       progressPlayed.style.width = `${playedRatio * 100}%`;
 
       // Update buffer
@@ -661,7 +661,7 @@ function startHlsPlayback(channelSlug) {
 
       offlineOverlay.style.display = 'none';
       statusBadge.className = 'badge badge-live';
-      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> LIVE (/${channelSlug})`;
+      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> Live`;
       isConnecting = false;
     });
 
@@ -686,7 +686,7 @@ function startHlsPlayback(channelSlug) {
     videoEl.play().then(() => {
       offlineOverlay.style.display = 'none';
       statusBadge.className = 'badge badge-live';
-      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> LIVE (/${channelSlug})`;
+      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> Live`;
       isConnecting = false;
       unmutePrompt.style.display = 'inline-flex';
     }).catch(() => {
@@ -758,7 +758,7 @@ async function loadVodLibrary() {
         <div class="stream-card-body">
           <div class="stream-card-title">${item.originalName || item.filename}</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-            Vault Video &bull; HTTP 206 Direct Stream
+
           </div>
           ${progressHtml}
         </div>
@@ -899,8 +899,8 @@ async function checkStreamStatus() {
       // No live streams: if offline overlay is showing, suggest VOD
       if (!videoEl.src || currentLoadedUrl) {
         offlineOverlay.style.display = 'flex';
-        overlayTitle.innerText = 'No Live Streams Running';
-        overlaySubtitle.innerText = 'Start a broadcast in Studio or choose any uploaded video from the On-Demand Vault below.';
+        overlayTitle.innerText = 'Nothing live right now';
+        overlaySubtitle.innerText = 'Browse videos below while you wait.';
       }
     }
   } catch (err) {}

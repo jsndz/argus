@@ -7,58 +7,41 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <!-- Outer Shell -->
     <div class="page-outer-wrapper">
       <div class="page-inner-canvas">
-        <!-- Top Station Header -->
         <header class="top-banner">
           <div class="brand-block">
             <span class="brand-logo-badge">ARGUS</span>
             <div class="brand-text">
-              <span class="brand-title">ARGUS STUDIO</span>
-              <span class="brand-tagline">Local Wi-Fi Video Broadcasting</span>
+              <span class="brand-title">Studio</span>
+              <span class="brand-tagline"></span>
             </div>
           </div>
 
           <div class="top-banner-right">
-            <!-- Direct Network Address -->
-            <a id="lan-header-link" class="phone-callout" href="#" target="_blank" title="Direct Wi-Fi Address">
-              <span>&#127760;</span> WI-FI: <strong id="lan-ip-header-text">10.99.90.197:5000</strong>
-            </a>
-
-            <!-- System Live / Idle Indicator -->
             <span id="stream-status-badge" class="badge badge-idle">
               <span class="badge-dot"></span> IDLE
             </span>
-
-            <!-- Watch Live Stream Button -->
             <a href="/watch" class="btn btn-primary btn-sm" target="_blank">
-              Open Player &#9658;
+              Watch →
             </a>
           </div>
         </header>
-
-        <!-- Prominent Wi-Fi Share Hero Banner -->
         <div class="share-hero-banner">
           <div class="share-hero-left">
-            <div class="share-hero-label">Share link with viewers on your Wi-Fi:</div>
+            <div class="share-hero-label">Invite viewers</div>
             <div class="share-hero-link-wrap">
               <a id="lan-ip-player-link" class="share-hero-link" href="#" target="_blank">Detecting address...</a>
             </div>
             <div class="share-hero-help">
-              Anyone connected to the same Wi-Fi can open this link on their phone, tablet, or PC to watch.
+              Viewers must be on the same Wi-Fi.
             </div>
           </div>
           <div class="share-hero-actions">
             <button id="copy-lan-ip-btn" class="btn btn-primary">
-              <span>&#128203;</span> Copy Watch Link
+              Copy link
             </button>
-            <a href="/watch" target="_blank" class="btn btn-secondary">
-              <span>&#128065;</span> Open Player
-            </a>
           </div>
-
-          <!-- Hidden anchors preserved for script.js compatibility -->
           <div style="display: none;">
             <a id="hls-player-link" href="#"></a>
             <button id="copy-hls-player-btn"></button>
@@ -66,17 +49,12 @@
             <button id="copy-hls-stream-btn"></button>
           </div>
         </div>
-
-        <!-- Main Symmetrical 2-Column Workspace -->
-        <div class="workspace-grid">
-          <!-- Column 1: Live Broadcasts & Stream Launcher -->
+        <main class="workspace-grid">
           <div class="workspace-col">
-            <!-- Box 1: Active Live Channels -->
             <section id="section-streams" class="ribbon-card">
               <div class="ribbon-card-title">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <span>&#128250; LIVE CHANNELS</span>
-                  <span class="new-burst-sticker">ON AIR</span>
+                  <span>Broadcasts</span>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <span id="active-streams-badge" class="badge badge-idle">0 Active</span>
@@ -86,52 +64,47 @@
 
               <div class="ribbon-card-body">
                 <div id="active-streams-list" style="display: flex; flex-direction: column; gap: 10px;">
-                  <p id="no-streams-msg" style="font-size: 13px; color: var(--color-ink-muted); font-style: italic;">
-                    No broadcast running. Pick a video below and click "Start Broadcasting" to go live!
+                  <p id="no-streams-msg" style="font-size: 13px; color: var(--color-ink-muted); ">
+                    No broadcasts yet. Start one below.
                   </p>
                 </div>
               </div>
             </section>
-
-            <!-- Box 2: Start a Broadcast Form -->
             <section id="section-launch" class="ribbon-card">
               <div class="ribbon-card-title">
-                <span>&#9654; START BROADCASTING</span>
+                <span>Start a broadcast</span>
               </div>
               <div class="ribbon-card-body">
                 <form id="launchStreamForm" style="display: flex; flex-direction: column; gap: 14px;">
                   <div class="form-group">
-                    <label for="stream-file-select">Choose Video from Vault</label>
+                    <label for="stream-file-select">Video</label>
                     <select id="stream-file-select" required>
                       <option value="">Loading video library...</option>
                     </select>
                   </div>
 
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                  <div class="form-group">
                     <div class="form-group">
-                      <label for="stream-name-input">Channel Title</label>
+                      <label for="stream-name-input">Broadcast name</label>
                       <input type="text" id="stream-name-input" placeholder="Main Broadcast" />
                     </div>
                     <div class="form-group">
-                      <label for="stream-id-input">Channel URL Name</label>
-                      <input type="text" id="stream-id-input" placeholder="live" value="live" pattern="[a-zA-Z0-9_-]+" required />
+                      <details class="broadcast-options"><summary>Link settings</summary><label for="stream-id-input">Link name</label>
+                      <input type="text" id="stream-id-input" placeholder="live" value="live" pattern="[a-zA-Z0-9_-]+" required /></details>
                     </div>
                   </div>
 
                   <button id="launch-stream-btn" class="btn btn-success" type="submit" style="width: 100%; height: 40px; font-size: 13px;">
-                    &#9658; Start Broadcasting Now
+                    Start broadcast
                   </button>
                 </form>
               </div>
             </section>
           </div>
-
-          <!-- Column 2: Video Vault & Uploader -->
           <div class="workspace-col">
-            <!-- Box 3: Video Vault -->
             <section id="section-upload" class="ribbon-card">
               <div class="ribbon-card-title">
-                <span>&#128193; VIDEO VAULT</span>
+                <span>Video library</span>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <span id="upload-count-badge" class="badge">0 videos</span>
                   <button id="refresh-media-btn" class="btn btn-secondary btn-sm">Refresh</button>
@@ -139,28 +112,24 @@
               </div>
 
               <div class="ribbon-card-body">
-                <!-- Drag and drop upload box -->
                 <div id="upload-dropzone" class="upload-dropzone" style="margin-bottom: 14px;">
-                  <div style="font-size: 28px; margin-bottom: 6px;">&#128229;</div>
-                  <div style="font-family: var(--font-heading); font-size: 13px; font-weight: 700; text-transform: uppercase; color: #ffffff;">
-                    Drag &amp; Drop Video Files Here
+                  <div style="font-family: var(--font-heading); font-size: 13px; font-weight: 700;  color: #ffffff;">
+                    Drop videos here
                   </div>
                   <div style="font-size: 12px; color: var(--color-ink-muted); margin: 4px 0 10px 0;">
-                    Supports MP4, MKV, MOV, WebM, AVI (up to 100 GB)
+                    or choose files to upload · up to 100 GB each
                   </div>
                   <input type="file" id="video-file-input" name="videos" multiple accept="video/*,.mkv,.mp4,.mov,.ts,.webm,.avi" style="display: none;" />
                   <div style="display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
                     <button type="button" id="browse-btn" class="btn btn-secondary btn-sm">
-                      Browse Files...
+                      Choose files
                     </button>
                     <button type="button" id="start-upload-btn" class="btn btn-primary btn-sm" style="display: none;">
-                      &#128228; Upload Selected Files
+                      Upload files
                     </button>
                   </div>
                   <div id="selected-files-summary" style="display: none; margin-top: 10px; font-size: 12px; font-weight: bold; color: var(--color-cyan);"></div>
                 </div>
-
-                <!-- Clean Progress Bar -->
                 <div id="upload-progress-container" style="display: none; margin-bottom: 14px;">
                   <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; font-weight: bold; margin-bottom: 4px;">
                     <span id="upload-status-text">Uploading: 0%</span>
@@ -170,27 +139,19 @@
                     <div id="upload-progress-bar" class="retro-progress-bar"></div>
                   </div>
                 </div>
-
-                <!-- Media Library List -->
-                <div style="font-family: var(--font-heading); font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 8px;">
-                  Stored Videos in Vault:
-                </div>
                 <div id="media-library-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto;">
-                  <p style="font-size: 13px; color: var(--color-ink-muted); font-style: italic;">Loading media files...</p>
+                  <p style="font-size: 13px; color: var(--color-ink-muted); ">Loading media files...</p>
                 </div>
               </div>
             </section>
           </div>
-        </div>
-
-        <!-- Full-Width Bottom Box: Network & System Settings -->
-        <div class="bottom-settings-card">
-          <div class="ribbon-card-title">
-            <span>&#9881; WI-FI NETWORK &amp; SYSTEM SETTINGS</span>
-            <span id="mtx-status-indicator" class="badge badge-idle">Probing...</span>
-          </div>
+        </main>
+        <details class="bottom-settings-card">
+          <summary class="ribbon-card-title">
+            <span>Network &amp; settings</span>
+            <span id="mtx-status-indicator" class="badge badge-idle">Checking…</span>
+          </summary>
           <div class="settings-grid">
-            <!-- Network Connection -->
             <div>
               <div class="form-group">
                 <label for="interface-select">Active Network Adapter</label>
@@ -210,20 +171,16 @@
               </div>
 
               <button id="apply-nic-btn" class="btn btn-primary btn-sm" style="width: 100%;">
-                Update Network Connection
+                Save connection
               </button>
             </div>
-
-            <!-- System Diagnostics & Firewall -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; color: var(--color-ink-muted); font-weight: 600;">Streaming Service:</span>
                 <span id="mtx-hls-status" class="badge badge-live">ONLINE</span>
               </div>
-
-              <!-- Collapsible Advanced Engine Diagnostics -->
               <details class="retro-details">
-                <summary>&#9656; Advanced Technical Diagnostics</summary>
+                <summary>Diagnostics</summary>
                 <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-family: var(--font-mono); font-size: 11px;">
                   <div style="display: flex; justify-content: space-between; background: var(--color-surface); padding: 4px 6px; border: 1px solid var(--border-subtle);">
                     <span>Local Hostname:</span>
@@ -246,8 +203,6 @@
                   Restart Streaming Engine
                 </button>
               </details>
-
-              <!-- Firewall alert box (only shown if port blocked) -->
               <div id="firewall-alert-box" style="display: none; margin-top: 10px; background: var(--color-red-dim); border: 1px solid var(--color-red); padding: 8px;">
                 <p id="firewall-alert-text" style="font-size: 11px; color: var(--color-red); font-weight: bold; margin-bottom: 6px;"></p>
                 <code id="firewall-remedy-code" style="display: block; background: #000; border: 1px solid var(--border-subtle); padding: 4px; font-family: var(--font-mono); font-size: 11px; color: #fff; margin-bottom: 6px;"></code>
@@ -259,29 +214,10 @@
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- Clean Station Footer -->
-        <footer class="footer-band">
-          <div class="footer-icon-nav">
-            <a href="/watch" target="_blank" class="footer-nav-item">
-              <span>&#128250;</span>
-              <span>Watch Live Feed</span>
-            </a>
-            <a href="/admin" class="footer-nav-item">
-              <span>&#9881;</span>
-              <span>Broadcast Studio</span>
-            </a>
-          </div>
-
-          <div style="color: var(--color-ink-muted); font-size: 11px; margin-top: 6px;">
-            Argus Video Broadcast System &bull; 100% Local Wi-Fi &bull; Zero Cloud Dependency
-          </div>
-        </footer>
+        </details>
+        <footer class="footer-band">Argus · Local video streaming</footer>
       </div>
     </div>
-
-    <!-- Toast Notifications Container -->
     <div id="toast-container"></div>
 
     <script src="/script.js"></script>

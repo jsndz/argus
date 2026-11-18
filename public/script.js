@@ -222,11 +222,11 @@ function updateMediaLibraryUI(mediaList) {
       row.innerHTML = `
         <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
           <div class="retro-item-title" title="${f.originalName}">${f.originalName}</div>
-          <div class="retro-item-sub">${sizeMb} MB &bull; Stored: ${timeStr}</div>
+          <div class="retro-item-sub">${sizeMb} MB</div>
         </div>
         <div style="display: flex; gap: 6px; flex-shrink: 0;">
           <a href="/watch?vod=${f.id}" target="_blank" class="btn btn-secondary btn-sm" title="Watch on demand with scrubber and controls">&#9654; Watch</a>
-          <button class="btn btn-primary btn-sm quick-stream-btn" data-id="${f.id}" data-name="${encodeURIComponent(f.originalName)}" title="Broadcast live to LAN">&#128225; Broadcast</button>
+          <button class="btn btn-primary btn-sm quick-stream-btn" data-id="${f.id}" data-name="${encodeURIComponent(f.originalName)}" title="Broadcast live to LAN">Broadcast</button>
           <button class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" title="Delete video from vault">&#10005;</button>
         </div>
       `;
@@ -258,7 +258,7 @@ function updateActiveStreamsUI(streamsList) {
 
   if (listContainer) {
     if (streams.length === 0) {
-      listContainer.innerHTML = '<p id="no-streams-msg" style="font-size: 13px; color: var(--color-ink-muted); font-style: italic;">No active streams running. Launch a stream below or choose from the Media Vault!</p>';
+      listContainer.innerHTML = '<p id="no-streams-msg" style="font-size: 13px; color: var(--color-ink-muted); font-style: italic;">No broadcasts yet. Start one below.</p>';
       return;
     }
 
@@ -277,12 +277,12 @@ function updateActiveStreamsUI(streamsList) {
             <strong style="font-family: var(--font-heading); color: #ffffff; font-size: 14px;">${s.name}</strong>
           </div>
           <div class="retro-item-sub" style="margin-top: 3px;">
-            Source: ${s.fileName || 'Video'} &bull; Transmitting since: ${new Date(s.startedAt).toLocaleTimeString()}
+            ${s.fileName || 'Video'}
           </div>
         </div>
         <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
-          <a href="/watch?stream=${s.id}" target="_blank" class="btn btn-primary btn-sm" style="text-decoration: none;">&#128065; Watch</a>
-          <button class="btn btn-secondary btn-sm copy-stream-hls-btn" data-url="${hlsFullUrl}">Copy Link</button>
+          <a href="/watch?stream=${s.id}" target="_blank" class="btn btn-primary btn-sm" style="text-decoration: none;">Watch</a>
+          <button class="btn btn-secondary btn-sm copy-stream-hls-btn" data-url="${window.location.origin}/watch?stream=${encodeURIComponent(s.id)}">Copy Link</button>
           <button class="btn btn-danger btn-sm stop-single-stream-btn" data-id="${s.id}">Stop</button>
         </div>
       `;

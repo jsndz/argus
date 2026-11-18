@@ -14,8 +14,8 @@
           <div class="brand-block">
             <span class="brand-logo-badge">ARGUS</span>
             <div class="brand-text">
-              <span id="streamName" class="brand-title">ARGUS PLAYER</span>
-              <span class="brand-tagline">Local Wi-Fi Video Player</span>
+              <span id="streamName" class="brand-title">Player</span>
+              <span class="brand-tagline"></span>
             </div>
           </div>
 
@@ -25,14 +25,14 @@
               <span class="badge-dot"></span> OFFLINE
             </div>
 
-            <!-- Share / QR Button -->
+            <!-- Share Button -->
             <button id="share-modal-btn" class="btn btn-secondary btn-sm" title="Scan QR Code to Watch on Mobile">
-              Share / QR
+              Share
             </button>
 
             <!-- Control Room Link -->
             <a href="/admin" class="btn btn-primary btn-sm">
-              Studio &#9881;
+              Studio
             </a>
           </div>
         </header>
@@ -59,19 +59,19 @@
 
             <!-- Tap to Unmute Floating Pill -->
             <button id="unmutePrompt" class="unmute-btn">
-              <span>&#128266;</span> Click to Unmute Audio
+              <span>&#128266;</span> Unmute
             </button>
 
             <!-- Offline / Connecting Screen -->
             <div id="offlineOverlay" class="player-overlay">
               <div style="font-size: 28px; margin-bottom: 8px;">&#9654;</div>
-              <h2 id="overlayTitle" class="overlay-title">No Video Selected</h2>
+              <h2 id="overlayTitle" class="overlay-title">Choose something to watch</h2>
               <p id="overlaySubtitle" class="overlay-subtitle">
-                Select an active live stream or choose a video from the On-Demand Vault below to begin watching.
+                Choose a live broadcast or browse videos below.
               </p>
               <div style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">
                 <span class="badge-dot pulse"></span>
-                <span id="reconnect-text">Listening for live streams on Wi-Fi...</span>
+                <span id="reconnect-text">Waiting for a broadcast…</span>
               </div>
             </div>
 
@@ -134,11 +134,11 @@
 
           <!-- Video Navigation Tabs -->
           <div class="player-tabs-bar">
-            <button id="tabLiveBtn" class="tab-btn active">Live Channels</button>
-            <button id="tabVodBtn" class="tab-btn">On-Demand Vault</button>
+            <button id="tabLiveBtn" class="tab-btn active">Live</button>
+            <button id="tabVodBtn" class="tab-btn">Videos</button>
           </div>
 
-          <!-- Live Channels Section -->
+          <!-- Live Section -->
           <div id="liveChannelsSection">
             <!-- Channel Switcher Buttons (if multiple channels exist) -->
             <div id="channelBarContainer" style="display: none; margin-bottom: 14px; background: var(--bg-surface); padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
@@ -156,13 +156,13 @@
             <!-- Empty State when no streams are live -->
             <div id="noStreamsCard" style="background: var(--bg-surface); border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 32px 20px; text-align: center; margin-top: 8px; display: none;">
               <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
-                No Live Broadcasts Running
+                Nothing live right now
               </h3>
               <p style="font-size: 12px; color: var(--text-muted); max-width: 400px; margin: 0 auto 16px auto;">
-                No one is currently broadcasting on the local network. You can start a broadcast from Studio or watch any uploaded video on demand below.
+                Browse the video library while you wait.
               </p>
               <div style="display: flex; gap: 10px; justify-content: center;">
-                <button id="goToVodBtn" class="btn btn-secondary btn-sm">Watch On-Demand Video</button>
+                <button id="goToVodBtn" class="btn btn-secondary btn-sm">Browse videos</button>
                 <a href="/admin" class="btn btn-primary btn-sm">Open Studio</a>
               </div>
             </div>
@@ -177,36 +177,27 @@
             <!-- Empty State when no VOD files exist -->
             <div id="noVodCard" style="background: var(--bg-surface); border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 32px 20px; text-align: center; margin-top: 8px; display: none;">
               <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
-                No Videos in Vault Yet
+                No videos yet
               </h3>
               <p style="font-size: 12px; color: var(--text-muted); max-width: 400px; margin: 0 auto 16px auto;">
-                Upload video files in the Studio to stream and watch them on demand anytime on your local Wi-Fi.
+                Add videos in Studio to get started.
               </p>
-              <a href="/admin" class="btn btn-primary btn-sm">Go to Studio to Upload</a>
+              <a href="/admin" class="btn btn-primary btn-sm">Upload a video</a>
             </div>
           </div>
         </main>
 
         <!-- Minimal Station Footer -->
-        <footer class="footer-band">
-          <div class="footer-icon-nav">
-            <a href="/watch" class="footer-nav-item">Player</a>
-            <span style="color: var(--text-dim);">&bull;</span>
-            <a href="/admin" class="footer-nav-item">Studio</a>
-          </div>
-          <div style="color: var(--text-muted); font-size: 11px;">
-            Argus Video Engine &bull; Local Wi-Fi Streaming &bull; Zero Cloud Dependency
-          </div>
-        </footer>
+        <footer class="footer-band">Argus · Local video streaming</footer>
       </div>
     </div>
 
     <!-- QR Code Share Modal Dialog -->
     <div id="shareModal" class="modal-backdrop">
-      <div class="modal-dialog">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-label="Share video">
         <div class="modal-title-bar">
           <span>Scan to Watch on Phone</span>
-          <button id="closeModalBtn" class="modal-close-btn">&times;</button>
+          <button id="closeModalBtn" aria-label="Close share dialog" class="modal-close-btn">&times;</button>
         </div>
         <div class="modal-content-body">
           <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
