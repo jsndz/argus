@@ -1,0 +1,32 @@
+name: Bug Report
+description: Report a bug or playback/network issue in Argus
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Host Operating System
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and any error message shown in the UI or logs.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Opened Argus...
+        2. Uploaded video...
+        3. Scanned QR on phone...
+    validations:
+      required: true

@@ -1,6 +1,14 @@
 # Argus - Zero-Config LAN Video Streaming Platform
 
-Argus is an ultra-low latency, zero-configuration video distribution platform designed for local area networks (LANs). It automatically detects your active network interfaces, advertises a local hostname via mDNS (`argus.local`), and distributes streams using Low-Latency HLS (HTTP Live Streaming) accessible on any mobile device, desktop, or smart display.
+Argus lets anyone share videos or live-loop broadcasts across **phones, laptops, and smart TVs on the same Wi-Fi or mobile hotspot**—with **no internet, no accounts, and no app install required for viewers**.
+
+---
+
+## Quick Start for Everyone
+
+1. **Download & Open:** Grab the installer for **Windows** (`.exe`/`.msi`), **macOS** (`.dmg`), or **Linux** (`.AppImage`/`.deb`) from [GitHub Releases](https://github.com/jsndz/argus/releases).
+2. **Drop a Video:** Drag and drop any video file into Argus and click **Start**.
+3. **Scan QR & Watch:** Anyone on your Wi-Fi or hotspot scans the QR code (or opens the displayed link) in their browser to watch live or on-demand.
 
 ---
 
@@ -9,81 +17,31 @@ Argus is an ultra-low latency, zero-configuration video distribution platform de
 Detailed deep-dive architectural documents and post-mortems of real-world problems:
 - [**Network Architecture & Troubleshooting Guide**](docs/network.md): Interface scoring, mDNS resolution, firewall detection, single-port reverse proxying, and mobile hotspot handling.
 - [**Video Pipeline & Transcoding Guide**](docs/video-pipeline.md): End-to-end pipeline, FFmpeg flags, universal mobile codecs (AAC/H.264), 100GB uploads, and mobile Safari playback post-mortems.
+- [**Android Host Plan**](android_plan.md): Standalone Android 16 host architecture (`android/`).
 
 ---
 
-## Architecture Overview
+## Self-Hosting & Developer Setup
 
-```
-                      +------------------------------------------+
-                      |               Host Machine               |
-                      |                                          |
-                      |  [ FFmpeg ] (Loop Stream)                |
-                      |       | (RTSP Ingest :8554)              |
-                      |       v                                  |
-                      |  [ MediaMTX (Docker) ]                   |
-                      |       | (HLS Remux :8888)                |
-                      |       v                                  |
-                      |  [ Express Server (:5000) ]              |
-                      |    - Admin Room (/admin)                 |
-                      |    - Dedicated Viewer (/watch)           |
-                      |    - HLS Reverse-Proxy (/hls)            |
-                      |    - mDNS Advertising (argus.local)      |
-                      |    - Automatic NIC Scoring & Binding     |
-                      +------------------------------------------+
-                                     |           |
-               (Direct IP / mDNS)    |           |    (HLS Stream)
-                                     v           v
-                          [ Other Laptops & Smartphones ]
-```
-
-- **Node.js Express Server (`:5000`)**: Manages network discovery, provides the Admin Control Room, generates QR codes, and reverse-proxies the HLS playlist so viewers only ever connect on port `5000` (no firewall issues on secondary ports).
-- **MediaMTX (`bluenviron/mediamtx:1`)**: High-performance RTSP media server running in Docker, remuxing RTSP into standard Low-Latency HLS segments.
-- **FFmpeg**: Transcodes uploaded video files into an optimized H.264/AAC/Opus loop stream delivered to MediaMTX via RTSP TCP.
-- **Avahi / Multicast DNS**: Advertises `argus.local` across the LAN so users don't need to remember raw IP addresses.
-
----
-
-## Prerequisites
-
+### Prerequisites
 - **Node.js**: v18.0.0 or higher
-- **Docker & Docker Compose**: Required for running MediaMTX
-- **FFmpeg**: Required on the host machine for stream transcoding (`sudo pacman -S ffmpeg` or `sudo apt install ffmpeg`)
-- **Avahi daemon**: Recommended on Linux for native mDNS advertisement (`sudo pacman -S avahi` or `sudo apt install avahi-daemon`)
+- **FFmpeg & FFprobe**: Required on the host machine (or placed in `./bin/`)
+- **MediaMTX**: Downloaded automatically via `npm run setup:binaries` (no Docker required; `docker-compose.yml` remains available as an optional container fallback)
 
----
-
-## Quick Start
-
-### 1. Start the MediaMTX Docker Service
-```bash
-docker compose up -d mediamtx
-```
-
-### 2. Install Dependencies
+### 1. Install Dependencies & Fetch MediaMTX
 ```bash
 npm install
+npm run setup:binaries
 ```
 
-### 3. Configure Host Firewall (CRITICAL STEP)
-If your Linux host runs a firewall such as **UFW** or **firewalld**, incoming connections from other devices on your Wi-Fi will be dropped by default:
-
+### 2. Start Argus
 ```bash
-# Allow the Argus web portal and HLS stream (TCP port 5000)
-sudo ufw allow 5000/tcp comment "Argus Web UI"
-
-# Allow mDNS discovery for argus.local (UDP port 5353)
-sudo ufw allow 5353/udp comment "mDNS ZeroConf"
+npm start
 ```
 
-### 4. Start Argus
-```bash
-node index.js
-```
-
-### 5. Access the Interfaces
-- **Admin Control Room**: [`http://localhost:5000/admin`](http://localhost:5000/admin)
-- **Dedicated Viewer Page**: [`http://localhost:5000/watch`](http://localhost:5000/watch)
+### 3. Optional Security Guardrails
+- **Read-Only Viewers:** `ARGUS_READONLY_VIEWERS=1 npm start` (blocks `/admin`, `/upload`, and `DELETE` from remote LAN devices).
+- **Viewer PIN:** `ARGUS_VIEWER_PIN=1234 npm start` (requires `?pin=1234` or `x-argus-pin` header for remote viewers).
 
 ---
 

@@ -1,0 +1,105 @@
+name: Release Desktop Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            args: ''
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: '--target aarch64-apple-darwin'
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux WebKitGTK dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Node dependencies & Tauri CLI
+        run: |
+          npm ci
+          npm install --no-save @tauri-apps/cli
+
+      - name: Fetch MediaMTX & FFmpeg binaries
+        shell: bash
+        run: |
+          npm run setup:binaries
+          mkdir -p src-tauri/binaries
+          TARGET="${{ matrix.target }}"
+          if [[ "$TARGET" == *"windows"* ]]; then
+            bun build --compile index.js --outfile "src-tauri/binaries/argus-server-${TARGET}.exe"
+            cp bin/mediamtx.exe "src-tauri/binaries/mediamtx-${TARGET}.exe"
+            curl -L -o ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+            powershell -NoProfile -Command "Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_tmp -Force"
+            cp ffmpeg_tmp/*/bin/ffmpeg.exe "src-tauri/binaries/ffmpeg-${TARGET}.exe"
+            cp ffmpeg_tmp/*/bin/ffprobe.exe "src-tauri/binaries/ffprobe-${TARGET}.exe"
+          elif [[ "$TARGET" == *"apple-darwin"* ]]; then
+            bun build --compile index.js --outfile "src-tauri/binaries/argus-server-${TARGET}"
+            cp bin/mediamtx "src-tauri/binaries/mediamtx-${TARGET}"
+            brew install ffmpeg
+            cp "$(which ffmpeg)" "src-tauri/binaries/ffmpeg-${TARGET}"
+            cp "$(which ffprobe)" "src-tauri/binaries/ffprobe-${TARGET}"
+            chmod +x src-tauri/binaries/*
+          else
+            bun build --compile index.js --outfile "src-tauri/binaries/argus-server-${TARGET}"
+            cp bin/mediamtx "src-tauri/binaries/mediamtx-${TARGET}"
+            sudo apt-get install -y ffmpeg
+            cp "$(which ffmpeg)" "src-tauri/binaries/ffmpeg-${TARGET}"
+            cp "$(which ffprobe)" "src-tauri/binaries/ffprobe-${TARGET}"
+            chmod +x src-tauri/binaries/*
+          fi
+
+      - uses: tauri-apps/tauri-action@v0
+        id: build-tauri
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Argus v__VERSION__'
+          releaseBody: 'Download the installer for your OS below. No Docker, Node.js, or terminal setup required.'
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          mkdir -p checksums
+          find src-tauri/target -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -exec sha256sum {} + > "checksums/SHA256SUMS-${{ matrix.target }}.txt" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checksums-${{ matrix.target }}
+          path: checksums/*.txt

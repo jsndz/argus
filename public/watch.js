@@ -860,6 +860,11 @@ async function checkStreamStatus() {
     const res = await fetch('/api/status');
     if (!res.ok) return;
     const data = await res.json();
+    if (data.capabilities && data.capabilities.studio === false) {
+      document.querySelectorAll('a[href="/admin"]').forEach((el) => {
+        el.style.display = 'none';
+      });
+    }
     const activeStreams = data.activeStreams || [];
     const host = (data.network && data.network.selected) ? data.network.selected.address : window.location.hostname;
 

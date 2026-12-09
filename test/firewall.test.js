@@ -19,3 +19,12 @@ test('FirewallDetector detects active UFW policy and generates remedy command wh
     assert.ok(status.remedyCommand.includes('ufw allow 5000/tcp'));
   }
 });
+
+test('FirewallDetector never emits Linux ufw commands on win32 or darwin', () => {
+  const detector = new FirewallDetector();
+  for (const plat of ['win32', 'darwin']) {
+    const status = detector.checkStatus(5000, plat);
+    assert.equal(status.platform, plat);
+    assert.equal(status.remedyCommand, null);
+  }
+});

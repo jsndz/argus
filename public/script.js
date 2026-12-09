@@ -263,18 +263,25 @@ function updateActiveStreamsUI(streamsList) {
     }
 
     const host = (currentStatus && currentStatus.network && currentStatus.network.selected) ? currentStatus.network.selected.address : window.location.hostname;
+    const port = (currentStatus && currentStatus.port) ? currentStatus.port : (window.location.port || 5000);
 
     listContainer.innerHTML = '';
     streams.forEach((s) => {
-      const hlsFullUrl = `http://${host}:5000/hls/${s.id}/index.m3u8`;
+      const hlsFullUrl = `http://${host}:${port}/hls/${s.id}/index.m3u8`;
+      const modeLabel = s.mode === 'direct-copy' ? 'Direct Copy' : (s.mode === 'transcode' ? 'Transcoding' : null);
+      const modeBadgeClass = s.mode === 'direct-copy' ? 'badge-healthy' : 'badge-warn';
+      const modeBadgeHtml = modeLabel
+        ? `<span class="badge ${modeBadgeClass}" title="${(s.codecInfo && s.codecInfo.reason) || ''}" style="font-size: 10px; padding: 1px 6px;">${modeLabel}</span>`
+        : '';
       const item = document.createElement('div');
       item.className = 'retro-stream-item';
 
       item.innerHTML = `
         <div style="flex: 1; min-width: 180px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span class="badge badge-live" style="font-size: 11px; padding: 2px 6px;">/${s.id}</span>
             <strong style="font-family: var(--font-heading); color: #ffffff; font-size: 14px;">${s.name}</strong>
+            ${modeBadgeHtml}
           </div>
           <div class="retro-item-sub" style="margin-top: 3px;">
             ${s.fileName || 'Video'}
@@ -314,13 +321,21 @@ function updateFirewallUI(firewall) {
   const alertBox = document.getElementById('firewall-alert-box');
   const alertText = document.getElementById('firewall-alert-text');
   const remedyCode = document.getElementById('firewall-remedy-code');
+  const copyBtn = document.getElementById('copy-firewall-btn');
 
   if (!alertBox) return;
 
   if (firewall && (firewall.blocked || firewall.warning)) {
     alertBox.style.display = 'block';
     if (alertText) alertText.innerText = firewall.warning;
-    if (remedyCode) remedyCode.innerText = firewall.remedyCommand || '';
+    const hasCmd = Boolean(firewall.remedyCommand);
+    if (remedyCode) {
+      remedyCode.innerText = firewall.remedyCommand || '';
+      remedyCode.style.display = hasCmd ? 'block' : 'none';
+    }
+    if (copyBtn) {
+      copyBtn.style.display = hasCmd ? 'block' : 'none';
+    }
   } else {
     alertBox.style.display = 'none';
   }
