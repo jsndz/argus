@@ -1,5 +1,11 @@
 let currentStatus = null;
 let networkData = null;
+const isDesktopApp = new URLSearchParams(window.location.search).get('desktop') === '1';
+
+if (isDesktopApp) {
+  const watchLink = document.getElementById('admin-watch-link');
+  if (watchLink) watchLink.style.display = 'none';
+}
 
 // Toast notification helper
 function showToast(message, type = 'info', duration = 4000) {
@@ -26,14 +32,15 @@ function copyToClipboard(text, label = 'Link') {
   });
 }
 
-// Format endpoint links
+// Format endpoint links & QR code
 function updateViewerLinks(ip, hostname) {
   const lanHost = ip || '127.0.0.1';
   const mdnsHost = hostname || 'argus.local';
+  const port = (currentStatus && currentStatus.port) ? currentStatus.port : (window.location.port || 5000);
 
-  const lanPlayerUrl = `http://${lanHost}:5000/watch`;
-  const mdnsPlayerUrl = `http://${mdnsHost}:5000/watch`;
-  const hlsStreamUrl = `http://${lanHost}:5000/hls/index.m3u8`;
+  const lanPlayerUrl = `http://${lanHost}:${port}/watch`;
+  const mdnsPlayerUrl = `http://${mdnsHost}:${port}/watch`;
+  const hlsStreamUrl = `http://${lanHost}:${port}/hls/index.m3u8`;
 
   const lanPlayerLinkEl = document.getElementById('lan-ip-player-link');
   const playerLinkEl = document.getElementById('hls-player-link');
@@ -46,6 +53,32 @@ function updateViewerLinks(ip, hostname) {
   if (playerLinkEl) {
     playerLinkEl.href = mdnsPlayerUrl;
     playerLinkEl.innerText = mdnsPlayerUrl;
+  }
+  const adminQrImg = document.getElementById('admin-qr-img');
+  const adminQrStatus = document.getElementById('admin-qr-status');
+  const shareUrlDisplay = document.getElementById('admin-share-url-display');
+  if (shareUrlDisplay) shareUrlDisplay.innerText = lanPlayerUrl;
+
+  if (adminQrImg) {
+    if (adminQrStatus) {
+      adminQrStatus.innerText = 'Generating QR…';
+      adminQrStatus.style.display = 'block';
+    }
+    fetch(`/api/qr?text=${encodeURIComponent(lanPlayerUrl)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('QR failed'))))
+      .then((data) => {
+        if (data && data.qr) {
+          adminQrImg.src = data.qr;
+          adminQrImg.style.display = 'block';
+          if (adminQrStatus) adminQrStatus.style.display = 'none';
+        }
+      })
+      .catch(() => {
+        if (adminQrStatus) {
+          adminQrStatus.innerText = 'QR unavailable';
+          adminQrStatus.style.display = 'block';
+        }
+      });
   }
   if (streamLinkEl) {
     streamLinkEl.href = hlsStreamUrl;
@@ -204,35 +237,54 @@ function updateMediaLibraryUI(mediaList) {
     }
   }
 
-  // Update library list
+  // Update library grid
   if (listContainer) {
     if (files.length === 0) {
-      listContainer.innerHTML = '<p style="font-size: 13px; color: var(--text-muted);">No videos uploaded yet.</p>';
+      listContainer.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-state-title">No videos in library</div>
+          <p class="empty-state-sub">Drop MP4, MKV, or MOV files above to start broadcasting on your LAN.</p>
+        </div>
+      `;
       return;
     }
 
     listContainer.innerHTML = '';
     files.forEach((f) => {
-      const sizeMb = (f.size / (1024 * 1024)).toFixed(2);
-      const timeStr = f.uploadedAt ? new Date(f.uploadedAt).toLocaleTimeString() : '';
+      const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+      const dateStr = f.uploadedAt ? new Date(f.uploadedAt).toLocaleDateString() : '';
 
-      const row = document.createElement('div');
-      row.className = 'retro-list-item';
+      const card = document.createElement('div');
+      card.className = 'media-card';
 
-      row.innerHTML = `
-        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
-          <div class="retro-item-title" title="${f.originalName}">${f.originalName}</div>
-          <div class="retro-item-sub">${sizeMb} MB</div>
+      card.innerHTML = `
+        <div class="media-card-thumb">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/></svg>
+          <span class="media-card-size">${sizeMb} MB</span>
         </div>
-        <div style="display: flex; gap: 6px; flex-shrink: 0;">
-          <a href="/watch?vod=${f.id}" target="_blank" class="btn btn-secondary btn-sm" title="Watch on demand with scrubber and controls">&#9654; Watch</a>
-          <button class="btn btn-primary btn-sm quick-stream-btn" data-id="${f.id}" data-name="${encodeURIComponent(f.originalName)}" title="Broadcast live to LAN">Broadcast</button>
-          <button class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" title="Delete video from vault">&#10005;</button>
+        <div class="media-card-body">
+          <div>
+            <div class="media-card-title" title="${f.originalName}">${f.originalName}</div>
+            <div class="media-card-sub">${dateStr ? `Added ${dateStr}` : 'Ready to broadcast'}</div>
+          </div>
+          <div class="media-card-actions">
+            ${isDesktopApp ? '' : `<a href="/watch?vod=${f.id}" target="_blank" class="btn btn-secondary btn-sm" title="Watch on demand">Watch</a>`}
+            <button class="btn btn-primary btn-sm quick-stream-btn" style="flex: 1;" data-id="${f.id}" data-name="${encodeURIComponent(f.originalName)}">Broadcast</button>
+            <button class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" title="Delete video">Delete</button>
+          </div>
         </div>
       `;
-      listContainer.appendChild(row);
+      listContainer.appendChild(card);
     });
   }
+}
+
+function formatElapsed(isoTime) {
+  if (!isoTime) return 'Live';
+  const secs = Math.max(0, Math.floor((Date.now() - new Date(isoTime).getTime()) / 1000));
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 // Render Active Streams UI
@@ -253,12 +305,19 @@ function updateActiveStreamsUI(streamsList) {
   }
 
   if (stopAllBtn) {
-    stopAllBtn.style.display = streams.length > 0 ? 'inline-block' : 'none';
+    stopAllBtn.style.display = streams.length > 0 ? 'inline-flex' : 'none';
   }
 
   if (listContainer) {
     if (streams.length === 0) {
-      listContainer.innerHTML = '<p id="no-streams-msg" style="font-size: 13px; color: var(--color-ink-muted); font-style: italic;">No broadcasts yet. Start one below.</p>';
+      listContainer.innerHTML = `
+        <div id="no-streams-msg" class="empty-state" style="grid-column: 1 / -1;">
+          <svg class="icon icon-lg" style="color: var(--text-muted);" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+          <div class="empty-state-title">No active broadcasts</div>
+          <p class="empty-state-sub">Start a broadcast from any video in your library to stream live across your local network.</p>
+          <button type="button" class="btn btn-primary btn-sm empty-launch-trigger">New Broadcast</button>
+        </div>
+      `;
       return;
     }
 
@@ -267,33 +326,36 @@ function updateActiveStreamsUI(streamsList) {
 
     listContainer.innerHTML = '';
     streams.forEach((s) => {
-      const hlsFullUrl = `http://${host}:${port}/hls/${s.id}/index.m3u8`;
       const modeLabel = s.mode === 'direct-copy' ? 'Direct Copy' : (s.mode === 'transcode' ? 'Transcoding' : null);
       const modeBadgeClass = s.mode === 'direct-copy' ? 'badge-healthy' : 'badge-warn';
       const modeBadgeHtml = modeLabel
-        ? `<span class="badge ${modeBadgeClass}" title="${(s.codecInfo && s.codecInfo.reason) || ''}" style="font-size: 10px; padding: 1px 6px;">${modeLabel}</span>`
+        ? `<span class="badge ${modeBadgeClass}" title="${(s.codecInfo && s.codecInfo.reason) || ''}">${modeLabel}</span>`
         : '';
-      const item = document.createElement('div');
-      item.className = 'retro-stream-item';
+      const card = document.createElement('div');
+      card.className = 'broadcast-card';
 
-      item.innerHTML = `
-        <div style="flex: 1; min-width: 180px;">
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span class="badge badge-live" style="font-size: 11px; padding: 2px 6px;">/${s.id}</span>
-            <strong style="font-family: var(--font-heading); color: #ffffff; font-size: 14px;">${s.name}</strong>
+      card.innerHTML = `
+        <div class="broadcast-thumb">
+          <div class="broadcast-thumb-top">
+            <span class="badge badge-live"><span class="badge-dot pulse"></span> LIVE</span>
             ${modeBadgeHtml}
           </div>
-          <div class="retro-item-sub" style="margin-top: 3px;">
-            ${s.fileName || 'Video'}
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+          <span class="broadcast-thumb-meta">/${s.id} · ${formatElapsed(s.startedAt)}</span>
+        </div>
+        <div class="broadcast-card-body">
+          <div>
+            <div class="broadcast-card-title" title="${s.name}">${s.name}</div>
+            <div class="broadcast-card-sub" title="${s.fileName || ''}">${s.fileName || 'Video source'}</div>
+          </div>
+          <div class="broadcast-card-actions">
+            ${isDesktopApp ? '' : `<a href="/watch?stream=${s.id}" target="_blank" class="btn btn-primary btn-sm" style="flex: 1;">Watch</a>`}
+            <button class="btn btn-secondary btn-sm copy-stream-hls-btn" style="flex: 1;" data-url="http://${host}:${port}/watch?stream=${encodeURIComponent(s.id)}">Copy Link</button>
+            <button class="btn btn-danger btn-sm stop-single-stream-btn" data-id="${s.id}">Stop</button>
           </div>
         </div>
-        <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
-          <a href="/watch?stream=${s.id}" target="_blank" class="btn btn-primary btn-sm" style="text-decoration: none;">Watch</a>
-          <button class="btn btn-secondary btn-sm copy-stream-hls-btn" data-url="${window.location.origin}/watch?stream=${encodeURIComponent(s.id)}">Copy Link</button>
-          <button class="btn btn-danger btn-sm stop-single-stream-btn" data-id="${s.id}">Stop</button>
-        </div>
       `;
-      listContainer.appendChild(item);
+      listContainer.appendChild(card);
     });
   }
 }
@@ -715,8 +777,14 @@ document.addEventListener('DOMContentLoaded', () => {
         idInput.value = slug || 'stream-1';
       }
       showToast(`Selected "${rawName}". Customize channel below & click Start!`, 'info');
-      const launchCard = document.getElementById('launchStreamForm');
-      if (launchCard) launchCard.scrollIntoView({ behavior: 'smooth' });
+      const launchModal = document.getElementById('launchModal');
+      if (launchModal) launchModal.style.display = 'flex';
+      return;
+    }
+
+    if (e.target.closest('.empty-launch-trigger')) {
+      const launchModal = document.getElementById('launchModal');
+      if (launchModal) launchModal.style.display = 'flex';
       return;
     }
 
@@ -797,6 +865,86 @@ document.addEventListener('DOMContentLoaded', () => {
     copyFirewallBtn.addEventListener('click', () => {
       const cmd = document.getElementById('firewall-remedy-code').innerText;
       copyToClipboard(cmd, 'Firewall Fix Command');
+    });
+  }
+
+  // Sidebar navigation switching
+  const navButtons = document.querySelectorAll('.nav-item[data-nav]');
+  const sectionStreams = document.getElementById('section-streams');
+  const sectionUpload = document.getElementById('section-upload');
+  const sectionSettings = document.getElementById('section-settings');
+  const pageTitleEl = document.getElementById('studio-page-title');
+
+  navButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.nav;
+      navButtons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (target === 'studio') {
+        if (sectionStreams) sectionStreams.style.display = 'flex';
+        if (sectionUpload) sectionUpload.style.display = 'flex';
+        if (sectionSettings) sectionSettings.style.display = 'none';
+        if (pageTitleEl) pageTitleEl.innerText = 'Studio';
+      } else if (target === 'library') {
+        if (sectionStreams) sectionStreams.style.display = 'none';
+        if (sectionUpload) sectionUpload.style.display = 'flex';
+        if (sectionSettings) sectionSettings.style.display = 'none';
+        if (pageTitleEl) pageTitleEl.innerText = 'Video Library';
+      } else if (target === 'settings') {
+        if (sectionStreams) sectionStreams.style.display = 'none';
+        if (sectionUpload) sectionUpload.style.display = 'none';
+        if (sectionSettings) sectionSettings.style.display = 'flex';
+        if (pageTitleEl) pageTitleEl.innerText = 'Network & Settings';
+      }
+    });
+  });
+
+  // Launch Broadcast Modal
+  const launchModal = document.getElementById('launchModal');
+  const openLaunchBtn = document.getElementById('open-launch-modal-btn');
+  const closeLaunchBtn = document.getElementById('closeLaunchModalBtn');
+  const cancelLaunchBtn = document.getElementById('cancelLaunchModalBtn');
+
+  if (openLaunchBtn && launchModal) {
+    openLaunchBtn.addEventListener('click', () => { launchModal.style.display = 'flex'; });
+  }
+  [closeLaunchBtn, cancelLaunchBtn].forEach((btn) => {
+    if (btn && launchModal) btn.addEventListener('click', () => { launchModal.style.display = 'none'; });
+  });
+  if (launchModal) {
+    launchModal.addEventListener('click', (e) => {
+      if (e.target === launchModal) launchModal.style.display = 'none';
+    });
+  }
+  if (launchForm && launchModal) {
+    launchForm.addEventListener('submit', () => { launchModal.style.display = 'none'; });
+  }
+
+  // Admin Share / QR Modal
+  const adminShareModal = document.getElementById('adminShareModal');
+  const openShareBtn = document.getElementById('open-share-modal-btn');
+  const topbarShareBtn = document.getElementById('topbar-share-btn');
+  const closeAdminShareBtn = document.getElementById('closeAdminShareBtn');
+  const adminCopyModalBtn = document.getElementById('admin-copy-modal-btn');
+
+  [openShareBtn, topbarShareBtn].forEach((btn) => {
+    if (btn && adminShareModal) {
+      btn.addEventListener('click', () => { adminShareModal.style.display = 'flex'; });
+    }
+  });
+  if (closeAdminShareBtn && adminShareModal) {
+    closeAdminShareBtn.addEventListener('click', () => { adminShareModal.style.display = 'none'; });
+  }
+  if (adminShareModal) {
+    adminShareModal.addEventListener('click', (e) => {
+      if (e.target === adminShareModal) adminShareModal.style.display = 'none';
+    });
+  }
+  if (adminCopyModalBtn) {
+    adminCopyModalBtn.addEventListener('click', () => {
+      const urlText = document.getElementById('admin-share-url-display')?.innerText || '';
+      if (urlText) copyToClipboard(urlText, 'Watch Link');
     });
   }
 });

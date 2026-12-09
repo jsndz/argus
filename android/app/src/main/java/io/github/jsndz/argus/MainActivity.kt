@@ -3,24 +3,38 @@ package io.github.jsndz.argus
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 import io.github.jsndz.argus.media.ImportResult
 import io.github.jsndz.argus.media.MediaItem
 import io.github.jsndz.argus.media.MediaStoreManager
@@ -30,17 +44,58 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val ArgusObsidian = Color(0xFF090B10)
+private val ArgusSurface = Color(0xFF11151D)
+private val ArgusSurfaceRaised = Color(0xFF171C27)
+private val ArgusCyan = Color(0xFF22D3EE)
+private val ArgusCyanInk = Color(0xFF041318)
+private val ArgusEmerald = Color(0xFF10B981)
+private val ArgusText = Color(0xFFF1F5F9)
+private val ArgusMuted = Color(0xFF94A3B8)
+private val ArgusBorder = Color(0x14FFFFFF)
+
+private val ArgusColorScheme = darkColorScheme(
+    primary = ArgusCyan,
+    onPrimary = ArgusCyanInk,
+    background = ArgusObsidian,
+    onBackground = ArgusText,
+    surface = ArgusSurface,
+    onSurface = ArgusText,
+    surfaceVariant = ArgusSurfaceRaised,
+    onSurfaceVariant = ArgusMuted,
+    error = Color(0xFFEF4444)
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            MaterialTheme(colorScheme = ArgusColorScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = ArgusObsidian
+                ) {
                     ArgusHostScreen()
                 }
             }
         }
     }
+}
+
+private fun generateQrBitmap(content: String, sizePx: Int = 360): Bitmap? = try {
+    val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx)
+    Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565).apply {
+        for (x in 0 until sizePx) {
+            for (y in 0 until sizePx) {
+                setPixel(
+                    x, y,
+                    if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                )
+            }
+        }
+    }
+} catch (_: Exception) {
+    null
 }
 
 @Composable
@@ -104,84 +159,274 @@ fun ArgusHostScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Argus Host", style = MaterialTheme.typography.headlineMedium)
+        // App Top Bar
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(ArgusCyan)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        "ARGUS",
+                        color = ArgusCyanInk,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                Text(
+                    "Host",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = ArgusText
+                )
+            }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = if (hostState.isHosting) ArgusEmerald.copy(alpha = 0.14f) else ArgusSurfaceRaised,
+                border = BorderStroke(
+                    1.dp,
+                    if (hostState.isHosting) ArgusEmerald.copy(alpha = 0.4f) else ArgusBorder
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (hostState.isHosting) ArgusEmerald else ArgusMuted)
+                    )
+                    Text(
+                        if (hostState.isHosting) "LIVE" else "OFFLINE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (hostState.isHosting) ArgusEmerald else ArgusMuted
+                    )
+                }
+            }
+        }
+
+        // Hosting & QR Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = ArgusSurface),
+            border = BorderStroke(1.dp, if (hostState.isHosting) ArgusCyan.copy(alpha = 0.35f) else ArgusBorder)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        if (hostState.isHosting) "Hosting Active" else "Hosting Stopped",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Button(onClick = {
-                        if (hostState.isHosting) ArgusHostService.stopHosting(context)
-                        else startHostingWithPermissions()
-                    }) {
-                        Text(if (hostState.isHosting) "Stop Hosting" else "Start Hosting")
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (hostState.isHosting) "Sharing on Wi-Fi / Hotspot" else "Ready to share",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (hostState.isHosting) hostState.watchUrl else "Start hosting so nearby browsers can connect",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = if (hostState.isHosting) FontFamily.Monospace else FontFamily.Default,
+                            color = if (hostState.isHosting) ArgusCyan else ArgusMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        shape = RoundedCornerShape(10.dp),
+                        colors = if (hostState.isHosting) {
+                            ButtonDefaults.buttonColors(containerColor = Color(0xFF7F1D1D), contentColor = Color(0xFFFCA5A5))
+                        } else {
+                            ButtonDefaults.buttonColors(containerColor = ArgusCyan, contentColor = ArgusCyanInk)
+                        },
+                        onClick = {
+                            if (hostState.isHosting) ArgusHostService.stopHosting(context)
+                            else startHostingWithPermissions()
+                        }
+                    ) {
+                        Text(if (hostState.isHosting) "Stop" else "Start Hosting", fontWeight = FontWeight.SemiBold)
                     }
                 }
+
                 if (hostState.isHosting) {
-                    Text("Watch URL: ${hostState.watchUrl}", style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { clipboard.setText(AnnotatedString(hostState.watchUrl)) }) {
-                        Text("Copy Watch Link")
+                    val qrBitmap = remember(hostState.watchUrl) { generateQrBitmap(hostState.watchUrl) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        qrBitmap?.let { bmp ->
+                            Box(
+                                modifier = Modifier
+                                    .size(96.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.White)
+                                    .padding(6.dp)
+                            ) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = "Viewer QR Code",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "Scan to watch in any phone browser",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ArgusMuted
+                            )
+                            OutlinedButton(
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, ArgusBorder),
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(hostState.watchUrl))
+                                    statusMessage = "Copied watch link"
+                                }
+                            ) {
+                                Text("Copy Watch Link")
+                            }
+                        }
                     }
                 }
+
                 hostState.error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { picker.launch(arrayOf("video/mp4")) }) {
+        // Actions Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = ArgusSurfaceRaised, contentColor = ArgusText),
+                onClick = { picker.launch(arrayOf("video/mp4")) }
+            ) {
                 Text("Add MP4 Video")
             }
-            OutlinedButton(onClick = { showDiagnostics = !showDiagnostics }) {
-                Text(if (showDiagnostics) "Hide Diagnostics" else "Diagnostics")
+            OutlinedButton(
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, ArgusBorder),
+                onClick = { showDiagnostics = !showDiagnostics }
+            ) {
+                Text(if (showDiagnostics) "Hide Info" else "Network Info")
             }
         }
 
         importProgress?.let {
-            LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                progress = { it },
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                color = ArgusCyan
+            )
         }
         statusMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = ArgusCyan)
         }
 
         if (showDiagnostics) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = ArgusSurfaceRaised),
+                border = BorderStroke(1.dp, ArgusBorder)
+            ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val candidates = NetworkDiscovery.listCandidates()
-                    Text("Detected Interfaces: ${candidates.joinToString { "${it.name}=${it.address}" }.ifEmpty { "None" }}")
-                    Text("Bound Port: ${hostState.port}")
+                    Text(
+                        "Interfaces: ${candidates.joinToString { "${it.name}=${it.address}" }.ifEmpty { "None" }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = ArgusMuted
+                    )
+                    Text(
+                        "Bound Port: ${hostState.port}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = ArgusMuted
+                    )
                 }
             }
         }
 
-        Text("Video Library (${mediaList.size})", style = MaterialTheme.typography.titleMedium)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "Video Library (${mediaList.size})",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             items(mediaList, key = { it.id }) { item: MediaItem ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                val isLive = hostState.broadcastingFileId == item.id
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = ArgusSurface),
+                    border = BorderStroke(1.dp, if (isLive) ArgusEmerald.copy(alpha = 0.45f) else ArgusBorder)
+                ) {
                     Row(
-                        modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(14.dp).fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(item.originalName, style = MaterialTheme.typography.bodyLarge)
-                            Text("${item.size / (1024 * 1024)} MB", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                item.originalName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "${item.size / (1024 * 1024)} MB · H.264/AAC MP4",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ArgusMuted
+                            )
                         }
-                        val isLive = hostState.broadcastingFileId == item.id
+                        Spacer(Modifier.width(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(
                                 enabled = hostState.isHosting,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = if (isLive) {
+                                    ButtonDefaults.buttonColors(containerColor = ArgusEmerald, contentColor = ArgusCyanInk)
+                                } else {
+                                    ButtonDefaults.buttonColors(containerColor = ArgusCyan, contentColor = ArgusCyanInk)
+                                },
                                 onClick = {
                                     val intent = Intent(context, ArgusHostService::class.java).apply {
                                         action = if (isLive) ArgusHostService.ACTION_BROADCAST_STOP
@@ -193,10 +438,14 @@ fun ArgusHostScreen() {
                             ) {
                                 Text(if (isLive) "Stop" else "Broadcast")
                             }
-                            OutlinedButton(onClick = {
-                                mediaStore.deleteById(item.id)
-                                mediaList = mediaStore.getAll()
-                            }) {
+                            OutlinedButton(
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, ArgusBorder),
+                                onClick = {
+                                    mediaStore.deleteById(item.id)
+                                    mediaList = mediaStore.getAll()
+                                }
+                            ) {
                                 Text("Delete")
                             }
                         }

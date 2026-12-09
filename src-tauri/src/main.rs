@@ -97,7 +97,7 @@ fn wait_for_server_and_navigate(app: tauri::AppHandle) {
                 if TcpStream::connect_timeout(&addr, Duration::from_millis(120)).is_ok() {
                     ACTIVE_PORT.store(port, Ordering::Relaxed);
                     if let Some(win) = app.get_webview_window("main") {
-                        let url = format!("http://127.0.0.1:{port}/admin");
+                        let url = format!("http://127.0.0.1:{port}/admin?desktop=1");
                         if let Ok(parsed) = url.parse() {
                             let _ = win.navigate(parsed);
                         }
@@ -120,10 +120,8 @@ fn main() {
             wait_for_server_and_navigate(app.handle().clone());
 
             let show_item = MenuItem::with_id(app, "show", "Show Argus", true, None::<&str>)?;
-            let watch_item =
-                MenuItem::with_id(app, "watch", "Open Watch Page", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show_item, &watch_item, &quit_item])?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
             TrayIconBuilder::new()
                 .menu(&menu)
@@ -134,10 +132,6 @@ fn main() {
                             let _ = win.show();
                             let _ = win.set_focus();
                         }
-                    }
-                    "watch" => {
-                        let port = ACTIVE_PORT.load(Ordering::Relaxed);
-                        let _ = app.shell().open(format!("http://127.0.0.1:{port}/watch"), None);
                     }
                     "quit" => {
                         stop_sidecar(app);

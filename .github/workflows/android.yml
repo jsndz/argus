@@ -5,12 +5,14 @@ on:
     branches: [master, main]
     paths:
       - 'android/**'
+      - 'scripts/build-android-ffmpeg.sh'
       - 'public/watch.*'
       - 'public/hls.min.js'
       - 'public/style.css'
   pull_request:
     paths:
       - 'android/**'
+      - 'scripts/build-android-ffmpeg.sh'
 
 jobs:
   build-apk:
@@ -23,8 +25,24 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
+
+      - name: Install NDK & CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Cache Android FFmpeg build
+        id: cache-ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: |
+            android/app/src/main/cpp/ffmpeg
+            android/app/src/main/jniLibs
+          key: android-ffmpeg-7.1.1-ndk27.2.12479018-${{ hashFiles('scripts/build-android-ffmpeg.sh') }}
+
+      - name: Build Android FFmpeg (Live HLS)
+        if: steps.cache-ffmpeg.outputs.cache-hit != 'true'
+        run: ./scripts/build-android-ffmpeg.sh
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

@@ -103,3 +103,40 @@ jobs:
         with:
           name: checksums-${{ matrix.target }}
           path: checksums/*.txt
+
+  release-android:
+    needs: publish-tauri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK & CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build Android FFmpeg (Live HLS)
+        run: ./scripts/build-android-ffmpeg.sh
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build Android APK
+        working-directory: android
+        run: gradle assembleDebug
+
+      - name: Attach Android APK & SHA-256 to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "argus-${{ github.ref_name }}-android.apk"
+          sha256sum "argus-${{ github.ref_name }}-android.apk" > "SHA256SUMS-android.txt"
+          gh release upload "${{ github.ref_name }}" "argus-${{ github.ref_name }}-android.apk" "SHA256SUMS-android.txt" --clobber
