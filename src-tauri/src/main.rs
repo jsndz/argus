@@ -1,0 +1,160 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::{
+    net::{SocketAddr, TcpStream},
+    sync::{
+        atomic::{AtomicU16, Ordering},
+        Mutex,
+    },
+    time::Duration,
+};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+    Manager, RunEvent,
+};
+use tauri_plugin_shell::{
+    process::{CommandChild, CommandEvent},
+    ShellExt,
+};
+
+struct SidecarState(Mutex<Option<CommandChild>>);
+static ACTIVE_PORT: AtomicU16 = AtomicU16::new(5000);
+
+fn stop_sidecar(app: &tauri::AppHandle) {
+    if let Some(state) = app.try_state::<SidecarState>() {
+        if let Ok(mut guard) = state.0.lock() {
+            if let Some(child) = guard.take() {
+                let _ = child.kill();
+            }
+        }
+    }
+}
+
+fn spawn_argus_server(app: &tauri::AppHandle) {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+
+    let mut cmd = match app.shell().sidecar("argus-server") {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("[Argus Desktop] Failed to prepare argus-server sidecar: {err}");
+            return;
+        }
+    };
+
+    cmd = cmd.env("ARGUS_PACKAGED", "1");
+    if let Some(dir) = exe_dir {
+        cmd = cmd.env("ARGUS_BIN_DIR", dir.to_string_lossy().to_string());
+    }
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let public_dir = res_dir.join("public");
+        if public_dir.exists() {
+            cmd = cmd.env("ARGUS_PUBLIC_DIR", public_dir.to_string_lossy().to_string());
+        }
+    }
+
+    match cmd.spawn() {
+        Ok((mut rx, child)) => {
+            if let Some(state) = app.try_state::<SidecarState>() {
+                if let Ok(mut guard) = state.0.lock() {
+                    *guard = Some(child);
+                }
+            }
+            tauri::async_runtime::spawn(async move {
+                while let Some(event) = rx.recv().await {
+                    match event {
+                        CommandEvent::Stdout(line) => {
+                            println!("[argus-server] {}", String::from_utf8_lossy(&line).trim_end());
+                        }
+                        CommandEvent::Stderr(line) => {
+                            eprintln!("[argus-server] {}", String::from_utf8_lossy(&line).trim_end());
+                        }
+                        CommandEvent::Error(err) => {
+                            eprintln!("[argus-server error] {err}");
+                        }
+                        CommandEvent::Terminated(payload) => {
+                            eprintln!("[argus-server exited] code={:?} signal={:?}", payload.code, payload.signal);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+            });
+        }
+        Err(err) => {
+            eprintln!("[Argus Desktop] Failed to spawn argus-server: {err}");
+        }
+    }
+}
+
+fn wait_for_server_and_navigate(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        for _ in 0..80 {
+            for port in 5000..=5009 {
+                let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+                if TcpStream::connect_timeout(&addr, Duration::from_millis(120)).is_ok() {
+                    ACTIVE_PORT.store(port, Ordering::Relaxed);
+                    if let Some(win) = app.get_webview_window("main") {
+                        let url = format!("http://127.0.0.1:{port}/admin");
+                        if let Ok(parsed) = url.parse() {
+                            let _ = win.navigate(parsed);
+                        }
+                        let _ = win.eval(&format!("window.location.replace('{url}');"));
+                    }
+                    return;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+    });
+}
+
+fn main() {
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
+        .manage(SidecarState(Mutex::new(None)))
+        .setup(|app| {
+            spawn_argus_server(app.handle());
+            wait_for_server_and_navigate(app.handle().clone());
+
+            let show_item = MenuItem::with_id(app, "show", "Show Argus", true, None::<&str>)?;
+            let watch_item =
+                MenuItem::with_id(app, "watch", "Open Watch Page", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &watch_item, &quit_item])?;
+
+            TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Argus — LAN Video Broadcast")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                    "watch" => {
+                        let port = ACTIVE_PORT.load(Ordering::Relaxed);
+                        let _ = app.shell().open(format!("http://127.0.0.1:{port}/watch"), None);
+                    }
+                    "quit" => {
+                        stop_sidecar(app);
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .build(app)?;
+
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building Argus desktop application");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::Exit = event {
+            stop_sidecar(app_handle);
+        }
+    });
+}

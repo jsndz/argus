@@ -16,6 +16,3 @@ android/app/build
 android/app/.cxx
 android/app/src/main/cpp/ffmpeg
 android/app/src/main/jniLibs
-
-src-tauri/
-android_plan.md
