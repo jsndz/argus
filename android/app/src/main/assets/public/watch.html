@@ -3,219 +3,193 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Argus Stream Player - Local Video Broadcast &amp; Playback</title>
+    <title>Argus Stream Player</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <div class="page-outer-wrapper">
-      <div class="page-inner-canvas">
-        <!-- Top Station Header -->
-        <header class="top-banner">
-          <div class="brand-block">
-            <span class="brand-logo-badge">ARGUS</span>
-            <div class="brand-text">
-              <span id="streamName" class="brand-title">Player</span>
-              <span class="brand-tagline"></span>
+    <div class="watch-shell">
+      <!-- Minimal Top Bar -->
+      <header class="watch-topbar">
+        <div class="brand-mark">
+          <span class="brand-cube">A</span>
+          <span class="brand-name">Argus</span>
+        </div>
+
+        <div class="watch-topbar-actions">
+          <div id="viewer-status-badge" class="badge badge-idle">
+            <span class="badge-dot"></span> OFFLINE
+          </div>
+          <button id="share-modal-btn" type="button" class="btn btn-secondary btn-sm" title="Scan QR Code to Watch on Mobile">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+            Share
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Cinema Arena -->
+      <main class="watch-container">
+        <div id="playerFrame" class="video-player-frame">
+          <video id="liveVideo" autoplay playsinline webkit-playsinline muted></video>
+
+          <!-- Resume Prompt -->
+          <div id="resumeBanner" class="resume-banner" style="display: none;">
+            <span>Resume from <strong id="resumeTimeText">00:00</strong>?</span>
+            <button id="resumeConfirmBtn" class="resume-btn">Resume</button>
+            <button id="resumeDismissBtn" class="resume-dismiss" title="Start from beginning">&times;</button>
+          </div>
+
+          <!-- Unmute Pill -->
+          <button id="unmutePrompt" class="unmute-btn" style="display: none;">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Unmute
+          </button>
+
+          <!-- Offline / Connecting Screen -->
+          <div id="offlineOverlay" class="player-overlay">
+            <svg class="icon" style="width: 32px; height: 32px; color: var(--accent); margin-bottom: 10px;" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            <h2 id="overlayTitle" class="overlay-title">Choose something to watch</h2>
+            <p id="overlaySubtitle" class="overlay-subtitle">
+              Select a live broadcast or browse stored videos below.
+            </p>
+            <div style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">
+              <span class="badge-dot pulse"></span>
+              <span id="reconnect-text">Waiting for a broadcast…</span>
             </div>
           </div>
 
-          <div class="top-banner-right">
-            <!-- Mode Status Indicator -->
-            <div id="viewer-status-badge" class="badge badge-idle">
-              <span class="badge-dot"></span> OFFLINE
-            </div>
-
-            <!-- Share Button -->
-            <button id="share-modal-btn" class="btn btn-secondary btn-sm" title="Scan QR Code to Watch on Mobile">
-              Share
-            </button>
-
-            <!-- Control Room Link -->
-            <a href="/admin" class="btn btn-primary btn-sm">
-              Studio
-            </a>
-          </div>
-        </header>
-
-        <!-- Main Video Arena Container -->
-        <main class="player-main-container">
-          <!-- Modern Video Player Frame -->
-          <div id="playerFrame" class="video-player-frame">
-            <!-- HTML5 Video Player -->
-            <video
-              id="liveVideo"
-              autoplay
-              playsinline
-              webkit-playsinline
-              muted
-            ></video>
-
-            <!-- Resume Playback Prompt -->
-            <div id="resumeBanner" class="resume-banner" style="display: none;">
-              <span>Resume playback from <strong id="resumeTimeText">00:00</strong>?</span>
-              <button id="resumeConfirmBtn" class="resume-btn">Resume</button>
-              <button id="resumeDismissBtn" class="resume-dismiss" title="Start from beginning">&times;</button>
-            </div>
-
-            <!-- Tap to Unmute Floating Pill -->
-            <button id="unmutePrompt" class="unmute-btn">
-              <span>&#128266;</span> Unmute
-            </button>
-
-            <!-- Offline / Connecting Screen -->
-            <div id="offlineOverlay" class="player-overlay">
-              <div style="font-size: 28px; margin-bottom: 8px;">&#9654;</div>
-              <h2 id="overlayTitle" class="overlay-title">Choose something to watch</h2>
-              <p id="overlaySubtitle" class="overlay-subtitle">
-                Choose a live broadcast or browse videos below.
-              </p>
-              <div style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">
-                <span class="badge-dot pulse"></span>
-                <span id="reconnect-text">Waiting for a broadcast…</span>
-              </div>
-            </div>
-
-            <!-- Custom Modern Minimalist Controls Bar -->
-            <div id="playerControls" class="custom-player-controls">
-              <!-- Timeline Scrubber -->
-              <div id="progressContainer" class="progress-container">
-                <div class="progress-track">
-                  <div id="progressBuffered" class="progress-buffered"></div>
-                  <div id="progressPlayed" class="progress-played">
-                    <div class="progress-thumb"></div>
-                  </div>
+          <!-- Cinema Controls Bar -->
+          <div id="playerControls" class="custom-player-controls">
+            <div id="progressContainer" class="progress-container">
+              <div class="progress-track">
+                <div id="progressBuffered" class="progress-buffered"></div>
+                <div id="progressPlayed" class="progress-played">
+                  <div class="progress-thumb"></div>
                 </div>
-                <div id="progressTooltip" class="progress-tooltip">00:00</div>
+              </div>
+              <div id="progressTooltip" class="progress-tooltip">00:00</div>
+            </div>
+
+            <div class="controls-row">
+              <div class="controls-left">
+                <button id="playPauseBtn" class="ctrl-btn" title="Play/Pause (Space)">
+                  <svg class="icon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                </button>
+                <button id="skipBackBtn" class="ctrl-btn" title="Rewind 10s (J / Left Arrow)">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>10</span>
+                </button>
+                <button id="skipFwdBtn" class="ctrl-btn" title="Forward 10s (L / Right Arrow)">
+                  <span>10</span>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+                <div id="timeDisplay" class="time-display">
+                  <span id="timeCurrent">00:00</span> / <span id="timeDuration">00:00</span>
+                </div>
               </div>
 
-              <!-- Controls Row -->
-              <div class="controls-row">
-                <!-- Left Controls -->
-                <div class="controls-left">
-                  <button id="playPauseBtn" class="ctrl-btn" title="Play/Pause (Space)">&#9654;</button>
-                  <button id="skipBackBtn" class="ctrl-btn" title="Rewind 10s (J / Left Arrow)">&#8634; 10</button>
-                  <button id="skipFwdBtn" class="ctrl-btn" title="Forward 10s (L / Right Arrow)">10 &#8635;</button>
-
-                  <!-- Time Readout -->
-                  <div id="timeDisplay" class="time-display">
-                    <span id="timeCurrent">00:00</span> / <span id="timeDuration">00:00</span>
+              <div class="controls-right">
+                <div class="speed-dropdown">
+                  <button id="speedBtn" class="ctrl-btn" style="font-family: var(--font-mono); font-size: 11px;" title="Playback Speed">1x</button>
+                  <div id="speedMenu" class="speed-menu">
+                    <button class="speed-option" data-speed="0.5">0.5x</button>
+                    <button class="speed-option" data-speed="0.75">0.75x</button>
+                    <button class="speed-option active" data-speed="1">1x</button>
+                    <button class="speed-option" data-speed="1.25">1.25x</button>
+                    <button class="speed-option" data-speed="1.5">1.5x</button>
+                    <button class="speed-option" data-speed="2">2x</button>
                   </div>
                 </div>
 
-                <!-- Right Controls -->
-                <div class="controls-right">
-                  <!-- Speed Selector -->
-                  <div class="speed-dropdown">
-                    <button id="speedBtn" class="ctrl-btn" style="font-family: var(--font-mono); font-size: 11px; width: auto; padding: 0 6px;" title="Playback Speed">1x</button>
-                    <div id="speedMenu" class="speed-menu">
-                      <button class="speed-option" data-speed="0.5">0.5x</button>
-                      <button class="speed-option" data-speed="0.75">0.75x</button>
-                      <button class="speed-option active" data-speed="1">1x</button>
-                      <button class="speed-option" data-speed="1.25">1.25x</button>
-                      <button class="speed-option" data-speed="1.5">1.5x</button>
-                      <button class="speed-option" data-speed="2">2x</button>
-                    </div>
-                  </div>
-
-                  <!-- Volume Control -->
-                  <div class="volume-container">
-                    <button id="volumeBtn" class="ctrl-btn" title="Mute/Unmute (M)">&#128266;</button>
-                    <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.05" value="1" title="Volume" />
-                  </div>
-
-                  <!-- PiP & Fullscreen -->
-                  <button id="pipBtn" class="ctrl-btn" title="Picture-in-Picture (P)">&#128471;</button>
-                  <button id="fullscreenBtn" class="ctrl-btn" title="Fullscreen (F)">&#x26F6;</button>
-                  <button id="copyLinkBtn" class="ctrl-btn" title="Copy Watch Link">&#128279;</button>
+                <div class="volume-container">
+                  <button id="volumeBtn" class="ctrl-btn" title="Mute/Unmute (M)">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  </button>
+                  <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.05" value="1" title="Volume" />
                 </div>
+
+                <button id="pipBtn" class="ctrl-btn" title="Picture-in-Picture (P)">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><rect width="7" height="5" x="13" y="12" rx="1"/></svg>
+                </button>
+                <button id="fullscreenBtn" class="ctrl-btn" title="Fullscreen (F)">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                </button>
+                <button id="copyLinkBtn" class="ctrl-btn" title="Copy Watch Link">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </button>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Video Navigation Tabs -->
-          <div class="player-tabs-bar">
-            <button id="tabLiveBtn" class="tab-btn active">Live</button>
-            <button id="tabVodBtn" class="tab-btn">Videos</button>
+        <!-- Broadcast Info Below Player -->
+        <div class="watch-info-bar">
+          <div>
+            <h1 id="streamName" style="font-family: var(--font-heading); font-size: 20px; font-weight: 600;">Argus Player</h1>
+            <p style="font-size: 12px; color: var(--text-secondary);">Local network stream · zero internet required</p>
+          </div>
+        </div>
+
+        <!-- Live / Videos Tabs -->
+        <div class="player-tabs-bar">
+          <button id="tabLiveBtn" class="tab-btn active">Live Broadcasts</button>
+          <button id="tabVodBtn" class="tab-btn">Video Library</button>
+        </div>
+
+        <!-- Live Channels -->
+        <div id="liveChannelsSection">
+          <div id="channelBarContainer" style="display: none; margin-bottom: 14px; background: var(--bg-surface); padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md);">
+            <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Switch channel</div>
+            <div id="channelButtons" style="display: flex; gap: 8px; overflow-x: auto;"></div>
           </div>
 
-          <!-- Live Section -->
-          <div id="liveChannelsSection">
-            <!-- Channel Switcher Buttons (if multiple channels exist) -->
-            <div id="channelBarContainer" style="display: none; margin-bottom: 14px; background: var(--bg-surface); padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
-              <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">
-                Switch Channel:
-              </div>
-              <div id="channelButtons" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;"></div>
-            </div>
+          <div id="activeStreamsGrid" class="streams-gallery-grid"></div>
 
-            <!-- Grid of Live Streams -->
-            <div id="activeStreamsGrid" class="streams-gallery-grid">
-              <!-- Dynamically populated by watch.js -->
-            </div>
-
-            <!-- Empty State when no streams are live -->
-            <div id="noStreamsCard" style="background: var(--bg-surface); border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 32px 20px; text-align: center; margin-top: 8px; display: none;">
-              <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
-                Nothing live right now
-              </h3>
-              <p style="font-size: 12px; color: var(--text-muted); max-width: 400px; margin: 0 auto 16px auto;">
-                Browse the video library while you wait.
-              </p>
-              <div style="display: flex; gap: 10px; justify-content: center;">
-                <button id="goToVodBtn" class="btn btn-secondary btn-sm">Browse videos</button>
-                <a href="/admin" class="btn btn-primary btn-sm">Open Studio</a>
-              </div>
+          <div id="noStreamsCard" class="empty-state" style="display: none;">
+            <div class="empty-state-title">Nothing live right now</div>
+            <p class="empty-state-sub">Browse stored videos in the library while waiting for a broadcast.</p>
+            <div style="display: flex; gap: 8px;">
+              <button id="goToVodBtn" class="btn btn-secondary btn-sm">Browse Videos</button>
             </div>
           </div>
+        </div>
 
-          <!-- On-Demand Video Vault Section -->
-          <div id="vodSection" style="display: none;">
-            <div id="vodGrid" class="streams-gallery-grid">
-              <!-- Dynamically populated by watch.js with media files -->
-            </div>
+        <!-- Stored Videos (VOD) -->
+        <div id="vodSection" style="display: none;">
+          <div id="vodGrid" class="streams-gallery-grid"></div>
 
-            <!-- Empty State when no VOD files exist -->
-            <div id="noVodCard" style="background: var(--bg-surface); border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 32px 20px; text-align: center; margin-top: 8px; display: none;">
-              <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text-primary);">
-                No videos yet
-              </h3>
-              <p style="font-size: 12px; color: var(--text-muted); max-width: 400px; margin: 0 auto 16px auto;">
-                Add videos in Studio to get started.
-              </p>
-              <a href="/admin" class="btn btn-primary btn-sm">Upload a video</a>
-            </div>
+          <div id="noVodCard" class="empty-state" style="display: none;">
+            <div class="empty-state-title">No videos yet</div>
+            <p class="empty-state-sub">Add videos in the Argus app to watch them on demand.</p>
           </div>
-        </main>
-
-        <!-- Minimal Station Footer -->
-        <footer class="footer-band">Argus · Local video streaming</footer>
-      </div>
+        </div>
+      </main>
     </div>
 
-    <!-- QR Code Share Modal Dialog -->
-    <div id="shareModal" class="modal-backdrop">
+    <!-- Sharing Modal -->
+    <div id="shareModal" class="modal-backdrop" style="display: none;">
       <div class="modal-dialog" role="dialog" aria-modal="true" aria-label="Share video">
         <div class="modal-title-bar">
-          <span>Scan to Watch on Phone</span>
+          <span>Share Watch Link</span>
           <button id="closeModalBtn" aria-label="Close share dialog" class="modal-close-btn">&times;</button>
         </div>
         <div class="modal-content-body">
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
-            Connect your phone or tablet to this Wi-Fi network and scan:
+          <div class="qr-frame">
+            <img id="qrImage" class="modal-qr-img" alt="QR Code" />
+          </div>
+          <div class="copy-field">
+            <span id="shareUrlDisplay" class="copy-field-text">...</span>
+            <button id="copyModalLinkBtn" class="btn btn-primary btn-sm">Copy</button>
+          </div>
+          <p style="font-size: 12px; color: var(--text-secondary); text-align: center;">
+            Connect your phone or tablet to the same Wi-Fi network and scan.
           </p>
-          <img id="qrImage" class="modal-qr-img" alt="QR Code" />
-          <div id="shareUrlDisplay" style="font-family: var(--font-mono); font-size: 12px; color: #ffffff; font-weight: 600; margin-bottom: 16px; word-break: break-all;">
-            ...
-          </div>
-          <div style="display: flex; gap: 10px; justify-content: center;">
-            <button id="copyModalLinkBtn" class="btn btn-primary btn-sm">Copy Link</button>
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('shareModal').style.display='none';">Dismiss</button>
-          </div>
         </div>
       </div>
     </div>
 
-    <!-- Toast Notifications Container -->
     <div id="toast-container"></div>
 
     <script src="/hls.min.js"></script>

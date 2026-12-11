@@ -44,19 +44,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val ArgusObsidian = Color(0xFF090B10)
-private val ArgusSurface = Color(0xFF11151D)
-private val ArgusSurfaceRaised = Color(0xFF171C27)
-private val ArgusCyan = Color(0xFF22D3EE)
-private val ArgusCyanInk = Color(0xFF041318)
-private val ArgusEmerald = Color(0xFF10B981)
-private val ArgusText = Color(0xFFF1F5F9)
-private val ArgusMuted = Color(0xFF94A3B8)
-private val ArgusBorder = Color(0x14FFFFFF)
+private val ArgusObsidian = Color(0xFF09090B)
+private val ArgusSurface = Color(0xFF111113)
+private val ArgusSurfaceRaised = Color(0xFF18181B)
+private val ArgusAccent = Color(0xFFA3E635)
+private val ArgusAccentInk = Color(0xFF09090B)
+private val ArgusHealthy = Color(0xFF86EFAC)
+private val ArgusText = Color(0xFFFAFAFA)
+private val ArgusMuted = Color(0xFFA1A1AA)
+private val ArgusBorder = Color(0xFF27272A)
 
 private val ArgusColorScheme = darkColorScheme(
-    primary = ArgusCyan,
-    onPrimary = ArgusCyanInk,
+    primary = ArgusAccent,
+    onPrimary = ArgusAccentInk,
     background = ArgusObsidian,
     onBackground = ArgusText,
     surface = ArgusSurface,
@@ -176,12 +176,12 @@ fun ArgusHostScreen() {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(ArgusCyan)
+                        .background(ArgusAccent)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
                         "ARGUS",
-                        color = ArgusCyanInk,
+                        color = ArgusAccentInk,
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.labelMedium
                     )
@@ -196,10 +196,10 @@ fun ArgusHostScreen() {
 
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = if (hostState.isHosting) ArgusEmerald.copy(alpha = 0.14f) else ArgusSurfaceRaised,
+                color = if (hostState.isHosting) ArgusHealthy.copy(alpha = 0.14f) else ArgusSurfaceRaised,
                 border = BorderStroke(
                     1.dp,
-                    if (hostState.isHosting) ArgusEmerald.copy(alpha = 0.4f) else ArgusBorder
+                    if (hostState.isHosting) ArgusHealthy.copy(alpha = 0.4f) else ArgusBorder
                 )
             ) {
                 Row(
@@ -211,13 +211,13 @@ fun ArgusHostScreen() {
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(if (hostState.isHosting) ArgusEmerald else ArgusMuted)
+                            .background(if (hostState.isHosting) ArgusHealthy else ArgusMuted)
                     )
                     Text(
                         if (hostState.isHosting) "LIVE" else "OFFLINE",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (hostState.isHosting) ArgusEmerald else ArgusMuted
+                        color = if (hostState.isHosting) ArgusHealthy else ArgusMuted
                     )
                 }
             }
@@ -228,7 +228,7 @@ fun ArgusHostScreen() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = ArgusSurface),
-            border = BorderStroke(1.dp, if (hostState.isHosting) ArgusCyan.copy(alpha = 0.35f) else ArgusBorder)
+            border = BorderStroke(1.dp, if (hostState.isHosting) ArgusAccent.copy(alpha = 0.35f) else ArgusBorder)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -249,7 +249,7 @@ fun ArgusHostScreen() {
                             if (hostState.isHosting) hostState.watchUrl else "Start hosting so nearby browsers can connect",
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = if (hostState.isHosting) FontFamily.Monospace else FontFamily.Default,
-                            color = if (hostState.isHosting) ArgusCyan else ArgusMuted,
+                            color = if (hostState.isHosting) ArgusAccent else ArgusMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -260,7 +260,7 @@ fun ArgusHostScreen() {
                         colors = if (hostState.isHosting) {
                             ButtonDefaults.buttonColors(containerColor = Color(0xFF7F1D1D), contentColor = Color(0xFFFCA5A5))
                         } else {
-                            ButtonDefaults.buttonColors(containerColor = ArgusCyan, contentColor = ArgusCyanInk)
+                            ButtonDefaults.buttonColors(containerColor = ArgusAccent, contentColor = ArgusAccentInk)
                         },
                         onClick = {
                             if (hostState.isHosting) ArgusHostService.stopHosting(context)
@@ -348,11 +348,11 @@ fun ArgusHostScreen() {
             LinearProgressIndicator(
                 progress = { it },
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                color = ArgusCyan
+                color = ArgusAccent
             )
         }
         statusMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = ArgusCyan)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = ArgusAccent)
         }
 
         if (showDiagnostics) {
@@ -396,7 +396,7 @@ fun ArgusHostScreen() {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = ArgusSurface),
-                    border = BorderStroke(1.dp, if (isLive) ArgusEmerald.copy(alpha = 0.45f) else ArgusBorder)
+                    border = BorderStroke(1.dp, if (isLive) ArgusHealthy.copy(alpha = 0.45f) else ArgusBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp).fillMaxWidth(),
@@ -423,9 +423,9 @@ fun ArgusHostScreen() {
                                 enabled = hostState.isHosting,
                                 shape = RoundedCornerShape(8.dp),
                                 colors = if (isLive) {
-                                    ButtonDefaults.buttonColors(containerColor = ArgusEmerald, contentColor = ArgusCyanInk)
+                                    ButtonDefaults.buttonColors(containerColor = ArgusHealthy, contentColor = ArgusAccentInk)
                                 } else {
-                                    ButtonDefaults.buttonColors(containerColor = ArgusCyan, contentColor = ArgusCyanInk)
+                                    ButtonDefaults.buttonColors(containerColor = ArgusAccent, contentColor = ArgusAccentInk)
                                 },
                                 onClick = {
                                     val intent = Intent(context, ArgusHostService::class.java).apply {

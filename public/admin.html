@@ -187,7 +187,7 @@
               <div class="panel-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <span style="font-size: 13px; font-weight: 600;">Streaming Engine (MediaMTX)</span>
-                  <span id="mtx-hls-status" class="badge badge-healthy">ONLINE</span>
+                  <span id="mtx-hls-status" class="badge badge-idle">Checking…</span>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -200,12 +200,12 @@
                     <span>Port 5000 / 8888</span>
                   </div>
                   <div class="diag-row">
-                    <span style="color: var(--text-secondary);">RTSP Ingest</span>
-                    <span id="mtx-rtsp-status">Port 8554</span>
+                    <span style="color: var(--text-secondary);">RTSP Ingest (8554)</span>
+                    <span id="mtx-rtsp-status" class="badge badge-idle">Checking…</span>
                   </div>
                   <div class="diag-row">
-                    <span style="color: var(--text-secondary);">Engine API</span>
-                    <span id="mtx-api-status">Port 9997</span>
+                    <span style="color: var(--text-secondary);">Engine API (9997)</span>
+                    <span id="mtx-api-status" class="badge badge-idle">Checking…</span>
                   </div>
                 </div>
 

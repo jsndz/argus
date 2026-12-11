@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Argus — Watch</title>
+    <title>Argus Stream Player</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -18,7 +18,7 @@
           <span class="brand-name">Argus</span>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="watch-topbar-actions">
           <div id="viewer-status-badge" class="badge badge-idle">
             <span class="badge-dot"></span> OFFLINE
           </div>
@@ -43,7 +43,7 @@
           </div>
 
           <!-- Unmute Pill -->
-          <button id="unmutePrompt" class="unmute-btn">
+          <button id="unmutePrompt" class="unmute-btn" style="display: none;">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             Unmute
           </button>

@@ -89,7 +89,7 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Argus v__VERSION__'
           releaseBody: 'Download the installer for your OS below. No Docker, Node.js, or terminal setup required.'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
 

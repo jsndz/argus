@@ -592,10 +592,10 @@ function startVodPlayback(vodId, title = 'Video') {
   videoEl.load();
 
   videoEl.play().then(() => {
-    offlineOverlay.style.display = 'none';
+    offlineOverlay.hidden = true;
   }).catch(() => {
     unmutePrompt.style.display = 'inline-flex';
-    offlineOverlay.style.display = 'none';
+    offlineOverlay.hidden = true;
   });
 
   checkResumePosition(vodId);
@@ -659,9 +659,9 @@ function startHlsPlayback(channelSlug) {
         unmutePrompt.style.display = 'inline-flex';
       });
 
-      offlineOverlay.style.display = 'none';
+      offlineOverlay.hidden = true;
       statusBadge.className = 'badge badge-live';
-      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> Live`;
+      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> LIVE`;
       isConnecting = false;
     });
 
@@ -684,13 +684,13 @@ function startHlsPlayback(channelSlug) {
     videoEl.src = hlsUrl;
     videoEl.load();
     videoEl.play().then(() => {
-      offlineOverlay.style.display = 'none';
+      offlineOverlay.hidden = true;
       statusBadge.className = 'badge badge-live';
-      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> Live`;
+      statusBadge.innerHTML = `<span class="badge-dot pulse"></span> LIVE`;
       isConnecting = false;
       unmutePrompt.style.display = 'inline-flex';
     }).catch(() => {
-      offlineOverlay.style.display = 'none';
+      offlineOverlay.hidden = true;
       unmutePrompt.style.display = 'inline-flex';
     });
   }
@@ -704,7 +704,7 @@ function handleStreamOffline(channelSlug) {
   currentLoadedUrl = null;
   videoEl.src = '';
   unmutePrompt.style.display = 'none';
-  offlineOverlay.style.display = 'flex';
+  offlineOverlay.hidden = false;
   overlayTitle.innerText = `Channel /${channelSlug} is Offline`;
   overlaySubtitle.innerText = 'The broadcaster has stopped streaming this channel. Select another stream or browse on-demand videos.';
   reconnectText.innerText = 'Listening for broadcast on Wi-Fi...';
@@ -727,7 +727,7 @@ async function loadVodLibrary() {
 
     if (media.length === 0) {
       vodGrid.innerHTML = '';
-      if (noVodCard) noVodCard.style.display = 'block';
+      if (noVodCard) noVodCard.style.display = 'flex';
       return;
     }
 
@@ -786,7 +786,7 @@ function updateStreamsGallery(activeStreams, host) {
 
   if (streams.length === 0) {
     grid.innerHTML = '';
-    if (emptyCard) emptyCard.style.display = 'block';
+    if (emptyCard) emptyCard.style.display = 'flex';
     return;
   }
 
@@ -903,7 +903,7 @@ async function checkStreamStatus() {
     } else {
       // No live streams: if offline overlay is showing, suggest VOD
       if (!videoEl.src || currentLoadedUrl) {
-        offlineOverlay.style.display = 'flex';
+        offlineOverlay.hidden = false;
         overlayTitle.innerText = 'Nothing live right now';
         overlaySubtitle.innerText = 'Browse videos below while you wait.';
       }

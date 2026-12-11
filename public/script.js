@@ -160,7 +160,6 @@ function updateMediaMtxUI(data) {
   const alertMsg = document.getElementById('mtx-error-message');
 
   const rtspStatus = document.getElementById('mtx-rtsp-status');
-  const webrtcStatus = document.getElementById('mtx-webrtc-status');
   const hlsStatus = document.getElementById('mtx-hls-status');
   const apiStatus = document.getElementById('mtx-api-status');
 
@@ -170,13 +169,13 @@ function updateMediaMtxUI(data) {
 
   const setEndpointBadge = (el, isOk) => {
     if (!el) return;
-    if (isOk) {
-      el.className = 'status-indicator status-ok';
-      el.innerHTML = '<span class="badge-dot"></span> Online';
-    } else {
-      el.className = 'status-indicator status-err';
-      el.innerHTML = '<span class="badge-dot"></span> Offline';
+    if (data.status === 'starting') {
+      el.className = 'badge badge-idle';
+      el.textContent = 'Checking…';
+      return;
     }
+    el.className = isOk ? 'badge badge-healthy' : 'badge badge-error';
+    el.textContent = isOk ? 'Online' : 'Offline';
   };
 
   setEndpointBadge(hlsStatus, endpoints.hls);
@@ -184,7 +183,7 @@ function updateMediaMtxUI(data) {
   setEndpointBadge(apiStatus, endpoints.api);
 
   if (data.status === 'healthy') {
-    statusBadge.className = 'badge badge-live';
+    statusBadge.className = 'badge badge-healthy';
     statusBadge.innerHTML = '<span class="badge-dot pulse"></span> Healthy';
     if (alertBox) alertBox.style.display = 'none';
   } else if (data.status === 'starting') {
@@ -192,15 +191,11 @@ function updateMediaMtxUI(data) {
     statusBadge.innerHTML = '<span class="badge-dot pulse"></span> Starting...';
     if (alertBox) alertBox.style.display = 'none';
   } else {
-    statusBadge.className = 'badge';
-    statusBadge.style.backgroundColor = 'rgba(239, 68, 68, 0.2)';
-    statusBadge.style.color = '#f87171';
+    statusBadge.className = 'badge badge-error';
     statusBadge.innerHTML = '<span class="badge-dot"></span> Degraded';
 
-    if (alertBox && data.error) {
-      alertBox.style.display = 'block';
-      alertMsg.innerText = data.error;
-    }
+    if (alertBox) alertBox.style.display = data.error ? 'block' : 'none';
+    if (alertMsg) alertMsg.textContent = data.error || '';
   }
 }
 

@@ -1,11 +1,13 @@
 name: Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [master, main]
     paths:
       - 'android/**'
       - 'scripts/build-android-ffmpeg.sh'
+      - '.github/workflows/android.yml'
       - 'public/watch.*'
       - 'public/hls.min.js'
       - 'public/style.css'
@@ -13,6 +15,7 @@ on:
     paths:
       - 'android/**'
       - 'scripts/build-android-ffmpeg.sh'
+      - '.github/workflows/android.yml'
 
 jobs:
   build-apk:

@@ -31,6 +31,9 @@
       border-top-color: #A3E635;
       animation: spin 0.85s linear infinite;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .ring { animation: none; }
+    }
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
