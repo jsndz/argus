@@ -55,32 +55,12 @@ jobs:
       - name: Fetch MediaMTX & FFmpeg binaries
         shell: bash
         run: |
-          npm run setup:binaries
-          mkdir -p src-tauri/binaries
-          TARGET="${{ matrix.target }}"
-          if [[ "$TARGET" == *"windows"* ]]; then
-            bun build --compile index.js --outfile "src-tauri/binaries/argus-server-${TARGET}.exe"
-            cp bin/mediamtx.exe "src-tauri/binaries/mediamtx-${TARGET}.exe"
-            curl --fail --location --retry 3 --retry-delay 5 --output ffmpeg.zip \
-              https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip
-            powershell -NoProfile -Command '$ErrorActionPreference = "Stop"; Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_tmp -Force'
-            cp ffmpeg_tmp/*/bin/ffmpeg.exe "src-tauri/binaries/ffmpeg-${TARGET}.exe"
-            cp ffmpeg_tmp/*/bin/ffprobe.exe "src-tauri/binaries/ffprobe-${TARGET}.exe"
-          elif [[ "$TARGET" == *"apple-darwin"* ]]; then
-            bun build --compile index.js --outfile "src-tauri/binaries/argus-server-${TARGET}"
-            cp bin/mediamtx "src-tauri/binaries/mediamtx-${TARGET}"
-            brew install ffmpeg
-            cp "$(which ffmpeg)" "src-tauri/binaries/ffmpeg-${TARGET}"
-            cp "$(which ffprobe)" "src-tauri/binaries/ffprobe-${TARGET}"
-            chmod +x src-tauri/binaries/*
-          else
-            bun build --compile index.js --outfile "src-tauri/binaries/argus-server-${TARGET}"
-            cp bin/mediamtx "src-tauri/binaries/mediamtx-${TARGET}"
+          if [[ "${{ runner.os }}" == Linux ]]; then
             sudo apt-get install -y ffmpeg
-            cp "$(which ffmpeg)" "src-tauri/binaries/ffmpeg-${TARGET}"
-            cp "$(which ffprobe)" "src-tauri/binaries/ffprobe-${TARGET}"
-            chmod +x src-tauri/binaries/*
+          elif [[ "${{ runner.os }}" == macOS ]]; then
+            brew install ffmpeg
           fi
+          bash scripts/prepare-desktop-binaries.sh "${{ matrix.target }}"
 
       - uses: tauri-apps/tauri-action@v0
         id: build-tauri

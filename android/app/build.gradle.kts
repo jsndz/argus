@@ -63,10 +63,10 @@ android {
     }
 }
 
-// Bundle the shared web player assets directly from ../../public
+// Keep Android's watch page, which omits links to the desktop Studio.
 val syncWebAssets by tasks.registering(Copy::class) {
     from("../../public") {
-        include("watch.html", "watch.js", "hls.min.js", "style.css")
+        include("watch.js", "hls.min.js", "style.css")
     }
     into("src/main/assets/public")
 }
