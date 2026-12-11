@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "identifier": "io.github.jsndz.argus",
   "build": {
+    "beforeBuildCommand": "node scripts/check-desktop-assets.js",
     "frontendDist": "../public"
   },
   "app": {
@@ -33,9 +34,9 @@
       "icons/icon.ico",
       "icons/icon.icns"
     ],
-    "resources": [
-      "../public/**/*"
-    ],
+    "resources": {
+      "../public/": "public/"
+    },
     "externalBin": [
       "binaries/argus-server",
       "binaries/mediamtx",

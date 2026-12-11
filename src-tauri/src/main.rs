@@ -48,10 +48,21 @@ fn spawn_argus_server(app: &tauri::AppHandle) {
     if let Some(dir) = exe_dir {
         cmd = cmd.env("ARGUS_BIN_DIR", dir.to_string_lossy().to_string());
     }
-    if let Ok(res_dir) = app.path().resource_dir() {
-        let public_dir = res_dir.join("public");
-        if public_dir.exists() {
-            cmd = cmd.env("ARGUS_PUBLIC_DIR", public_dir.to_string_lossy().to_string());
+    let public_dir = app
+        .path()
+        .resource_dir()
+        .map(|dir| dir.join("public"));
+    match public_dir {
+        Ok(dir) if dir.join("admin.html").is_file() => {
+            cmd = cmd.env("ARGUS_PUBLIC_DIR", dir.to_string_lossy().to_string());
+        }
+        _ if cfg!(debug_assertions) => {
+            let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../public");
+            cmd = cmd.env("ARGUS_PUBLIC_DIR", dir.to_string_lossy().to_string());
+        }
+        _ => {
+            eprintln!("[Argus Desktop] Bundled public/admin.html is missing");
+            return;
         }
     }
 
