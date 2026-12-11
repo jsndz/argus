@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
@@ -81,6 +82,15 @@ function listenWithFallback(expressApp, startPort, maxAttempts = 10) {
 }
 
 async function startServer() {
+  if (process.env.ARGUS_PACKAGED === '1') {
+    if (!path.isAbsolute(process.env.ARGUS_PUBLIC_DIR || '')) {
+      throw new Error('The packaged Argus server requires an absolute ARGUS_PUBLIC_DIR.');
+    }
+    for (const page of ['admin.html', 'watch.html']) {
+      fs.accessSync(path.join(PUBLIC_DIR, page), fs.constants.R_OK);
+    }
+  }
+
   console.log('==============================================');
   console.log('       ARGUS VIDEO STREAMING PLATFORM         ');
   console.log('       Discovery & MediaMTX Init              ');
@@ -115,6 +125,9 @@ async function startServer() {
   const desiredPort = Number(process.env.PORT) || 5000;
   const { port: boundPort } = await listenWithFallback(app, desiredPort);
   activePort = boundPort;
+  if (process.env.ARGUS_PACKAGED === '1') {
+    console.log(`ARGUS_DESKTOP_READY ${boundPort}`);
+  }
 
   console.log('==============================================');
   console.log('Argus Server running on:');

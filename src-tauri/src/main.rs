@@ -1,13 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{
-    net::{SocketAddr, TcpStream},
-    sync::{
-        atomic::{AtomicU16, Ordering},
-        Mutex,
-    },
-    time::Duration,
-};
+use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -19,7 +12,6 @@ use tauri_plugin_shell::{
 };
 
 struct SidecarState(Mutex<Option<CommandChild>>);
-static ACTIVE_PORT: AtomicU16 = AtomicU16::new(5000);
 
 fn stop_sidecar(app: &tauri::AppHandle) {
     if let Some(state) = app.try_state::<SidecarState>() {
@@ -73,11 +65,29 @@ fn spawn_argus_server(app: &tauri::AppHandle) {
                     *guard = Some(child);
                 }
             }
+            let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 while let Some(event) = rx.recv().await {
                     match event {
                         CommandEvent::Stdout(line) => {
-                            println!("[argus-server] {}", String::from_utf8_lossy(&line).trim_end());
+                            let line = String::from_utf8_lossy(&line);
+                            let line = line.trim_end();
+                            println!("[argus-server] {line}");
+                            if let Some(port) = line
+                                .strip_prefix("ARGUS_DESKTOP_READY ")
+                                .and_then(|value| value.parse::<u16>().ok())
+                            {
+                                if let Some(win) = app.get_webview_window("main") {
+                                    let url = format!("http://127.0.0.1:{port}/admin?desktop=1");
+                                    if let Ok(parsed) = url.parse() {
+                                        if let Err(err) = win.navigate(parsed) {
+                                            eprintln!("[Argus Desktop] Failed to open Studio: {err}");
+                                        } else {
+                                            println!("[Argus Desktop] Opening Studio on port {port}");
+                                        }
+                                    }
+                                }
+                            }
                         }
                         CommandEvent::Stderr(line) => {
                             eprintln!("[argus-server] {}", String::from_utf8_lossy(&line).trim_end());
@@ -100,35 +110,12 @@ fn spawn_argus_server(app: &tauri::AppHandle) {
     }
 }
 
-fn wait_for_server_and_navigate(app: tauri::AppHandle) {
-    std::thread::spawn(move || {
-        for _ in 0..80 {
-            for port in 5000..=5009 {
-                let addr: SocketAddr = ([127, 0, 0, 1], port).into();
-                if TcpStream::connect_timeout(&addr, Duration::from_millis(120)).is_ok() {
-                    ACTIVE_PORT.store(port, Ordering::Relaxed);
-                    if let Some(win) = app.get_webview_window("main") {
-                        let url = format!("http://127.0.0.1:{port}/admin?desktop=1");
-                        if let Ok(parsed) = url.parse() {
-                            let _ = win.navigate(parsed);
-                        }
-                        let _ = win.eval(&format!("window.location.replace('{url}');"));
-                    }
-                    return;
-                }
-            }
-            std::thread::sleep(Duration::from_millis(250));
-        }
-    });
-}
-
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .manage(SidecarState(Mutex::new(None)))
         .setup(|app| {
             spawn_argus_server(app.handle());
-            wait_for_server_and_navigate(app.handle().clone());
 
             let show_item = MenuItem::with_id(app, "show", "Show Argus", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
