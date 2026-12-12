@@ -1,6 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const express = require('express');
+
+const publicDir = fs.mkdtempSync(path.join(os.tmpdir(), '.mount_ArgusTest-'));
+test.after(() => fs.rmSync(publicDir, { recursive: true, force: true }));
+fs.cpSync(path.join(__dirname, '..', 'public'), publicDir, { recursive: true });
+process.env.ARGUS_PUBLIC_DIR = publicDir;
 const { createApp, listenWithFallback } = require('../index');
 
 test('Modular Express app serves /api/capabilities, /api/status, /api/qr, and 404s missing media', async (t) => {
@@ -42,6 +50,12 @@ test('Modular Express app serves /api/capabilities, /api/status, /api/qr, and 40
 
   const loadingRes = await fetch(`${baseUrl}/loading.html`);
   assert.equal(loadingRes.status, 200);
+
+  for (const [route, page] of [['/admin?desktop=1', 'admin.html'], ['/watch', 'watch.html'], ['/', 'watch.html']]) {
+    const response = await fetch(`${baseUrl}${route}`);
+    assert.equal(response.status, 200, route);
+    assert.equal(await response.text(), fs.readFileSync(path.join(publicDir, page), 'utf8'), route);
+  }
 });
 
 test('listenWithFallback automatically falls back to next port on EADDRINUSE', async (t) => {

@@ -319,9 +319,24 @@ button, input, select {
 .sidebar-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px 18px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 4px 18px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-brand .brand-mark {
+  min-width: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+#stream-status-badge {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  gap: 4px;
+  padding-inline: 6px;
+  white-space: nowrap;
 }
 
 .brand-mark {

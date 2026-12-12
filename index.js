@@ -34,10 +34,9 @@ function createApp(securityOptions = {}) {
   app.use(createSecurityMiddleware(securityOptions));
   app.use(express.static(PUBLIC_DIR, { index: false }));
 
-  // Web UI routes
-  app.get('/watch', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'watch.html')));
-  app.get('/admin', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));
-  app.get('/', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'watch.html')));
+  // Resolve pages relative to the public directory, which may be under an AppImage's hidden mount.
+  app.get(['/', '/watch'], (_req, res) => res.sendFile('watch.html', { root: PUBLIC_DIR }));
+  app.get('/admin', (_req, res) => res.sendFile('admin.html', { root: PUBLIC_DIR }));
 
   // Modular API & proxy routers
   app.use(createSystemRouter({
