@@ -1,123 +1,90 @@
-# Argus - Zero-Config LAN Video Streaming Platform
+# Argus
 
-Argus lets anyone share videos or live-loop broadcasts across **phones, laptops, and smart TVs on the same Wi-Fi or mobile hotspot**—with **no internet, no accounts, and no app install required for viewers**.
+<img src="public/logo.svg" width="96" alt="Argus logo" />
 
----
+Argus shares videos over your local network. Viewers on the same Wi-Fi or mobile hotspot open a link or scan a QR code to watch in their browser. Playback works without internet access, viewer accounts, or a viewer app.
 
-## Quick Start for Everyone
+A live broadcast loops a video so viewers join the channel in progress. On-demand playback lets each viewer pick a video and watch at their own pace.
 
-1. **Download & Open:** Grab the installer for **Windows** (`.exe`/`.msi`), **macOS** (`.dmg`), or **Linux** (`.AppImage`/`.deb`) from [GitHub Releases](https://github.com/jsndz/argus/releases).
-2. **Drop a Video:** Drag and drop any video file into Argus and click **Start**.
-3. **Scan QR & Watch:** Anyone on your Wi-Fi or hotspot scans the QR code (or opens the displayed link) in their browser to watch live or on-demand.
+## Quick start
 
----
+### Desktop host
 
-## Technical Documentation
+1. Get the installer for your platform from [GitHub Releases](https://github.com/jsndz/argus/releases). The desktop release workflow targets Windows x64, Linux x64, and Apple silicon Macs.
+2. Open Argus and add videos under **Video Library** in Studio.
+3. For a live channel, choose **New Broadcast**, select a video, and click **Start Broadcast**. Studio supports multiple live channels. Uploaded videos are also available on demand when the viewer's browser supports their format.
+4. Share the **QR Code** or copy the watch link from Studio. Viewers can choose a live channel or browse the on-demand library.
 
-Detailed deep-dive architectural documents and post-mortems of real-world problems:
-- [**Network Architecture & Troubleshooting Guide**](docs/network.md): Interface scoring, mDNS resolution, firewall detection, single-port reverse proxying, and mobile hotspot handling.
-- [**Video Pipeline & Transcoding Guide**](docs/video-pipeline.md): End-to-end pipeline, FFmpeg flags, universal mobile codecs (AAC/H.264), 100GB uploads, and mobile Safari playback post-mortems.
-- [**Android Host Plan**](android_plan.md): Standalone Android 16 host architecture (`android/`).
+### Android host
 
----
+1. Get the Android APK from [GitHub Releases](https://github.com/jsndz/argus/releases) and install it on the host device.
+2. Tap **Add MP4 Video** and select an MP4 with H.264 video and AAC audio, or a silent H.264 MP4.
+3. Tap **Start Hosting** and share the QR code or use **Copy Watch Link**. Viewers can open the on-demand library as soon as hosting starts.
+4. To run a single looping live channel, tap **Broadcast** beside a video.
 
-## Self-Hosting & Developer Setup
+## Self-host from source
 
-### Prerequisites
-- **Node.js**: v18.0.0 or higher
-- **FFmpeg & FFprobe**: Required on the host machine (or placed in `./bin/`)
-- **MediaMTX**: Downloaded automatically via `npm run setup:binaries` (no Docker required; `docker-compose.yml` remains available as an optional container fallback)
+Install Node.js 18 or newer. Put `ffmpeg` and `ffprobe` on your `PATH` or in the repository's `bin/` directory.
 
-### 1. Install Dependencies & Fetch MediaMTX
+Run these commands from the repository root.
+
 ```bash
-npm install
+npm ci
 npm run setup:binaries
-```
-
-### 2. Start Argus
-```bash
 npm start
 ```
 
-### 3. Optional Security Guardrails
-- **Read-Only Viewers:** `ARGUS_READONLY_VIEWERS=1 npm start` (blocks `/admin`, `/upload`, and `DELETE` from remote LAN devices).
-- **Viewer PIN:** `ARGUS_VIEWER_PIN=1234 npm start` (requires `?pin=1234` or `x-argus-pin` header for remote viewers).
+`npm run setup:binaries` downloads the pinned MediaMTX binary into `bin/`. Argus starts MediaMTX automatically and can fall back to Docker Compose if a native binary is unavailable.
 
----
+Open `http://localhost:5000/admin` on the host. Argus uses port 5000 by default and tries higher ports if it's busy. Use the actual port printed in the terminal or shown in Studio.
 
-## Network & Resolution Guide
+### Server settings
 
-### Connecting from Another Laptop or Smartphone
+| Environment variable | Behavior |
+| --- | --- |
+| `PORT` | Sets the starting HTTP port. Defaults to `5000`. |
+| `ARGUS_DATA_DIR` | Sets the directory for server configuration and the default uploads folder. Defaults to the repository root when running from source. |
+| `ARGUS_READONLY_VIEWERS=1` | Restricts Studio, uploads, media deletion, broadcast controls, and network changes to loopback connections. Use `localhost` for Studio on the host. |
+| `ARGUS_VIEWER_PIN` | Requires a PIN on remote requests to `/watch`, HLS resources, and media playback and download endpoints. Open `/watch?pin=YOUR_PIN` to set the browser cookie, or send the `x-argus-pin` header from an HTTP client. |
 
-Viewers on the same Wi-Fi network can watch the stream using either link:
+## Connect and troubleshoot
 
-1. **Direct LAN IP (Recommended for Mobile Hotspots)**:
-   ```
-   http://<YOUR-LAN-IP>:5000/watch
-   ```
-   *(e.g., `http://10.99.90.197:5000/watch` — shown in the Admin Control Room and terminal banner)*
+- Start with the numeric watch link shown by the host, such as `http://192.168.1.42:5000/watch`. On desktop, `http://argus.local:5000/watch` also works when the viewer's network and device support mDNS. Use the port shown by the host.
+- If the numeric link times out, check that the viewer is on the same Wi-Fi or hotspot and that the network allows devices to reach each other. Guest Wi-Fi and some hotspots isolate connected devices.
+- If a desktop host still can't be reached, check **Settings** in Studio for the advertised network interface and any firewall warnings. Allow incoming TCP traffic to the Argus HTTP port on the local network.
 
-2. **mDNS Hostname (Home & Office Wi-Fi Routers)**:
-   ```
-   http://argus.local:5000/watch
-   ```
+## Desktop and self-hosted endpoints
 
----
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/admin` | Studio for uploads, broadcasts, and network settings. |
+| GET | `/`, `/watch` | Browser viewer. Use `?stream=<id>` for a live channel or `?vod=<id>` for an on-demand video. |
+| GET | `/hls/<stream-id>/index.m3u8` | Live HLS playlist for a specific channel. |
+| GET | `/hls/index.m3u8` | HLS alias for the first active channel, with `live` as the fallback channel. |
+| GET | `/api/status` | Port, network, MediaMTX, firewall, library, and broadcast status. |
+| GET | `/api/capabilities` | Host platform and supported features. |
+| GET | `/api/network/interfaces` | Detected IPv4 interfaces and suitability scores. |
+| POST | `/api/network/select` | Select the advertised interface by `address` or `name` and refresh mDNS and MediaMTX. |
+| POST | `/api/mediamtx/restart` | Restart MediaMTX and check its health. |
+| GET | `/api/qr` | Return a PNG data URL and its target URL. Pass `?text=<encoded-url>` to encode a specific link. |
+| POST | `/upload` | Upload one or more video files as multipart form data. |
+| GET | `/api/media` | List videos in the library. |
+| GET | `/api/media/:id/stream` | Play a video on demand with HTTP byte-range support. |
+| GET | `/api/media/:id/download` | Download the original file. |
+| DELETE | `/api/media/:id` | Delete a video and stop broadcasts using it. |
+| GET | `/api/streams` | List broadcasts and return the active count. |
+| POST | `/api/streams/start` | Start a looping broadcast. Accepts `fileId`, `streamId`, and `name`. |
+| POST | `/api/streams/:id/stop` | Stop one broadcast. |
+| POST | `/api/streams/stop-all` | Stop all broadcasts. |
+| POST | `/start-stream` | Legacy endpoint that starts the latest upload on the `live` channel. |
+| GET | `/stop` | Legacy endpoint that stops all broadcasts. |
 
-## Troubleshooting Common Network Issues
+## Development
 
-### 1. Other Laptop Says "Unable to Connect" / Times Out
-- **Cause**: The host machine's firewall (such as **UFW**) is active and dropping incoming traffic on port 5000.
-- **Fix**: Run `sudo ufw allow 5000/tcp` on the host machine. Argus includes an automatic firewall detector that will highlight this warning in both the terminal and the Admin Control Room.
+Run the Node.js test suite with `npm test`. The full suite includes health checks that expect MediaMTX running locally on ports `8554`, `8888`, and `9997`.
 
-### 2. `argus.local` Fails on Mobile Hotspots (e.g. Android / iPhone Hotspot)
-- **Cause**: Mobile phone hotspots deliberately drop or block client-to-client **Multicast UDP (port 5353)** to save phone battery and reduce Wi-Fi airtime.
-- **Fix**: When connected via a mobile hotspot, always use the **Direct LAN IP link** (e.g., `http://10.99.90.197:5000/watch`). Direct IP unicast connections are never blocked by mobile hotspots.
-
-### 3. `argus.local` Fails in the Browser on the Host Linux Laptop ("Server Not Found")
-- **Cause**: On Arch Linux and systemd-based distributions, `/etc/nsswitch.conf` often lacks the `mdns_minimal` resolver plugin. As a result, the host's own browser delegates resolution to upstream DNS, which returns `NXDOMAIN` for `.local`.
-- **Fix**: Add a static entry to your host's `/etc/hosts` file:
-  ```bash
-  echo "127.0.0.1 argus.local" | sudo tee -a /etc/hosts
-  ```
-  *(Or navigate to `http://localhost:5000` on the host machine).*
-
----
-
-## Web Pages & Endpoints
-
-| Route | Method | Description |
-| :--- | :---: | :--- |
-| `/admin` | `GET` | Admin Control Room: interface picker, video upload, stream controls, health monitors, and firewall warnings. |
-| `/watch` | `GET` | Dedicated viewer page: HLS.js player, tap-to-unmute audio, fullscreen, PiP, and QR code sharing. |
-| `/hls/index.m3u8` | `GET` | Reverse-proxied HLS master playlist for external media players (VLC, Safari, QuickTime). |
-| `/api/status` | `GET` | Real-time JSON telemetry: active NIC, mDNS status, MediaMTX health, firewall status, and active stream file. |
-| `/api/network/interfaces` | `GET` | List all detected IPv4 network interfaces with suitability scores. |
-| `/api/network/select` | `POST` | Dynamically rebind Argus, mDNS, and MediaMTX to a different NIC. |
-| `/api/mediamtx/restart` | `POST` | Restart and re-probe MediaMTX endpoints. |
-| `/api/qr` | `GET` | Returns a Base64 PNG QR code for one-scan viewer onboarding (supports `?stream=<id>`). |
-| `/upload` | `POST` | Upload multiple video files simultaneously (MP4, MKV, MOV, TS). |
-| `/api/media` | `GET` | List all cataloged video files with metadata (size, upload timestamp, name). |
-| `/api/media/:id` | `DELETE` | Delete a video file from storage and stop any stream broadcasting it. |
-| `/api/streams` | `GET` | List all active streaming channels. |
-| `/api/streams/start` | `POST` | Launch an FFmpeg loop stream on a channel (`{ fileId, streamId, name }`). |
-| `/api/streams/:id/stop` | `POST` | Stop a specific streaming channel. |
-| `/api/streams/stop-all` | `POST` | Stop all active streaming channels. |
-| `/start-stream` | `POST` | Backward-compatible: starts stream on `/live` channel. |
-| `/stop` | `GET` | Backward-compatible: stops all active streams. |
-
----
-
-## Testing
-
-Argus includes an automated Node.js test suite verifying network detection, mDNS fallback, MediaMTX configuration, firewall rules, and Express endpoints:
-
-```bash
-npm test
-```
-
----
+See [Contributing](CONTRIBUTING.md) for desktop installer and Android APK build instructions, and the [Android host plan](android_plan.md) for design and validation details.
 
 ## License
 
-This project is licensed under the MIT License.
+Argus is licensed under the [ISC License](LICENSE).

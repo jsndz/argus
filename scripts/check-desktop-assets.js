@@ -12,6 +12,7 @@ const requiredFiles = [
   'admin.html',
   'watch.html',
   'loading.html',
+  'logo.svg',
   'style.css',
   'script.js',
   'watch.js',

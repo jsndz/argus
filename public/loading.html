@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Argus — Starting</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
   <style>
     body {
       margin: 0;
@@ -22,17 +23,28 @@
       background: #111113;
       border-radius: 10px;
     }
-    .ring {
-      width: 36px;
-      height: 36px;
-      margin: 0 auto 16px;
+    .logo {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 12px;
+    }
+    .logo img {
+      object-fit: contain;
+    }
+    .logo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
       border-radius: 50%;
       border: 2.5px solid #27272A;
       border-top-color: #A3E635;
       animation: spin 0.85s linear infinite;
     }
     @media (prefers-reduced-motion: reduce) {
-      .ring { animation: none; }
+      .logo::after { animation: none; }
     }
     @keyframes spin {
       to { transform: rotate(360deg); }
@@ -43,7 +55,7 @@
 </head>
 <body>
   <div class="card">
-    <div class="ring"></div>
+    <div class="logo"><img src="logo.svg" width="42" height="42" alt="" /></div>
     <h1>ARGUS</h1>
     <p>Starting local broadcast engine…</p>
   </div>

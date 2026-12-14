@@ -66,7 +66,7 @@ android {
 // Keep Android's watch page, which omits links to the desktop Studio.
 val syncWebAssets by tasks.registering(Copy::class) {
     from("../../public") {
-        include("watch.js", "hls.min.js", "style.css")
+        include("watch.js", "hls.min.js", "style.css", "logo.svg")
     }
     into("src/main/assets/public")
 }

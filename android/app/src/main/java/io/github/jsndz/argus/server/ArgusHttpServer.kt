@@ -36,6 +36,7 @@ class ArgusHttpServer(
             uri == "/watch.js" -> serveAsset("public/watch.js", "application/javascript; charset=utf-8")
             uri == "/hls.min.js" -> serveAsset("public/hls.min.js", "application/javascript; charset=utf-8")
             uri == "/style.css" -> serveAsset("public/style.css", "text/css; charset=utf-8")
+            uri == "/logo.svg" -> serveAsset("public/logo.svg", "image/svg+xml")
             uri == "/api/capabilities" -> jsonResponse(capabilitiesJson())
             uri == "/api/status" -> jsonResponse(statusJson())
             uri == "/api/media" -> jsonResponse(mediaListJson())

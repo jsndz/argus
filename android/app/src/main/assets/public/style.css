@@ -330,18 +330,9 @@ button, input, select {
   gap: 10px;
 }
 
-.brand-cube {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 13px;
+.brand-logo {
+  flex: none;
+  object-fit: contain;
 }
 
 .brand-name {

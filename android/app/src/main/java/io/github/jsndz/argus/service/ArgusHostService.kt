@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import io.github.jsndz.argus.MainActivity
+import io.github.jsndz.argus.R
 import io.github.jsndz.argus.media.HlsBroadcastEngine
 import io.github.jsndz.argus.media.MediaStoreManager
 import io.github.jsndz.argus.media.SegmenterBridge
@@ -195,7 +196,7 @@ class ArgusHostService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("Argus is hosting")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setSmallIcon(R.drawable.argus_logo)
             .setContentIntent(openIntent)
             .addAction(Notification.Action.Builder(null, "Stop", stopIntent).build())
             .setOngoing(true)
